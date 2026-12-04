@@ -137,7 +137,6 @@ struct PendingChange {
 
 pub(in crate::adapter::egui) struct LayoutUpdate {
     pub(in crate::adapter::egui) layouts: ParagraphLayouts,
-    // The document's content differs from the one laid out before.
     pub(in crate::adapter::egui) document_changed: bool,
     // The cache replaced some or all layouts, so earlier caret geometry may be stale.
     pub(in crate::adapter::egui) layout_changed: bool,
@@ -785,7 +784,6 @@ mod tests {
         });
     }
 
-    // A pass that does not show the editor.
     type UnrelatedPass = fn(&egui::Context);
 
     const UNRELATED_PASSES: [(&str, UnrelatedPass); 2] = [

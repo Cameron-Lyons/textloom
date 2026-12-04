@@ -903,7 +903,6 @@ impl Document {
 
 // The part of one paragraph's text that a position range covers.
 struct ParagraphSlice<'document> {
-    // Index of the paragraph in the document.
     index: usize,
     paragraph: &'document Arc<Paragraph>,
     // Byte range of the paragraph's text inside the position range.
