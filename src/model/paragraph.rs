@@ -303,7 +303,7 @@ impl Paragraph {
         } else {
             let context = self.grapheme_context(byte);
             GraphemeCursor::new(byte, self.text.len(), true)
-                .is_boundary(context.chunk, context.start)
+                .is_boundary(context.chunk, context.chunk_start)
                 .unwrap_or_else(|_| self.grapheme_boundaries().binary_search(&byte).is_ok())
         }
     }
@@ -713,7 +713,7 @@ impl Paragraph {
             }
             let context = grapheme_context(text, byte);
             GraphemeCursor::new(byte, text.len(), true)
-                .is_boundary(context.chunk, context.start)
+                .is_boundary(context.chunk, context.chunk_start)
                 .unwrap_or_else(|_| {
                     boundaries
                         .get_or_insert_with(|| text.grapheme_indices(true).map(|(byte, _)| byte))
@@ -868,7 +868,7 @@ fn normalize_spans(text: &str, raw: Vec<Span>, ascii: bool) -> Vec<Span> {
     let first = raw[..raw.len() - 1].iter().position(|span| {
         let context = grapheme_context(text, span.range.end);
         !GraphemeCursor::new(span.range.end, text.len(), true)
-            .is_boundary(context.chunk, context.start)
+            .is_boundary(context.chunk, context.chunk_start)
             .unwrap_or(false)
     });
     let Some(first) = first else {
@@ -918,16 +918,19 @@ fn normalize_spans(text: &str, raw: Vec<Span>, ascii: bool) -> Vec<Span> {
 fn local_grapheme_boundary(text: &str, byte: usize, direction: Direction) -> Option<usize> {
     let context = grapheme_context(text, byte);
     let mut cursor = GraphemeCursor::new(byte, text.len(), true);
-    if cursor.is_boundary(context.chunk, context.start).ok()? {
+    if cursor
+        .is_boundary(context.chunk, context.chunk_start)
+        .ok()?
+    {
         return Some(byte);
     }
     Some(match direction {
         Direction::Forward => cursor
-            .next_boundary(context.chunk, context.start)
+            .next_boundary(context.chunk, context.chunk_start)
             .ok()?
             .unwrap_or(text.len()),
         Direction::Backward => cursor
-            .prev_boundary(context.chunk, context.start)
+            .prev_boundary(context.chunk, context.chunk_start)
             .ok()?
             .unwrap_or(0),
     })
@@ -938,8 +941,7 @@ fn local_grapheme_boundary(text: &str, byte: usize, direction: Direction) -> Opt
 // context beyond the window.
 struct GraphemeContext<'text> {
     chunk: &'text str,
-    // Byte offset of `chunk` in the whole text.
-    start: usize,
+    chunk_start: usize,
 }
 
 fn grapheme_context(text: &str, byte: usize) -> GraphemeContext<'_> {
@@ -954,7 +956,7 @@ fn grapheme_context(text: &str, byte: usize) -> GraphemeContext<'_> {
     }
     GraphemeContext {
         chunk: &text[start..end],
-        start,
+        chunk_start: start,
     }
 }
 
