@@ -1,3 +1,9 @@
 # Tests may panic to report failures; everywhere else, `expect` documents why
 # a panic cannot happen (Google Rust Style Guide, "Prefer expect over unwrap").
 allow-unwrap-in-tests = true
+# The style guide rules out catching panics. The few places where catching an
+# unwind is the point expect this lint and say why. This file also applies to
+# the native host and QA tool packages beneath this directory.
+disallowed-methods = [
+    { path = "std::panic::catch_unwind", reason = "panics are not recoverable errors; return a `Result` instead" },
+]
