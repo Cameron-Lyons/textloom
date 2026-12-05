@@ -407,7 +407,6 @@ fn matches_beside_ascii_punctuation_and_digits_follow_word_segmentation() {
                     };
                     let mut expected = Vec::new();
                     let mut consumed = 0;
-                    // An empty needle matches nothing.
                     let candidate_starts = graphemes.iter().filter(|_| !needle.is_empty());
                     for &start in candidate_starts {
                         let end = start + needle.len();

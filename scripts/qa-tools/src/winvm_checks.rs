@@ -103,8 +103,6 @@ fn cargo_build(
     Ok(())
 }
 
-// ---------------------------------------------------------------------------- text offsets
-
 /// The UTF-16 offset UI Automation uses for a character index.
 #[must_use]
 pub fn utf16(text: &str, index: usize) -> usize {
@@ -588,8 +586,6 @@ impl Winit<'_> {
     }
 }
 
-// ---------------------------------------------------------------------------- setup commands
-
 fn build() -> Result<()> {
     let root = crate::repo_root();
     let source = provenance::source(&root)?;
@@ -695,8 +691,6 @@ fn explore(checks: &Checks) -> Result<()> {
         Ok(())
     })
 }
-
-// ---------------------------------------------------------------------------- checks
 
 fn all_true(expectations: &Value) -> bool {
     expectations
@@ -977,8 +971,6 @@ fn azerty_digit_row_shortcuts(checks: &Checks) -> Result<Value> {
         Ok(json!({"passed": all_true(&expectations), "expectations": expectations, "observed": observed, "typed": typed}))
     })
 }
-
-// ---------------------------------------------------------------------------- IME
 
 /// Bounding box of what appeared between two screenshots, outside `ignore`.
 ///
@@ -1308,8 +1300,6 @@ fn ime_long_document(checks: &Checks) -> Result<Value> {
     })
 }
 
-// ---------------------------------------------------------------------------- screen reader
-
 /// Lets any process take the foreground once, as on a CI runner.
 ///
 /// Windows lets only the foreground process grant that, so a visible helper is
@@ -1428,8 +1418,6 @@ exit $code"#
         "probe checks": probe_checks.len(), "log": log,
     }))
 }
-
-// ---------------------------------------------------------------------------- winit adapter
 
 fn winit_windows_clipboard_keys(checks: &Checks) -> Result<Value> {
     checks.session("winit-clipboard", |session| {
@@ -1608,6 +1596,12 @@ automaticUpdates = disabled
 
 /// Bytes in a second of 44.1 kHz 16-bit stereo.
 const SECOND: u64 = 176_400;
+const SAMPLE_RATE: u32 = 44_100;
+const CHANNELS: u16 = 2;
+const BITS_PER_SAMPLE: u16 = 16;
+const FRAME_BYTES: u16 = CHANNELS * BITS_PER_SAMPLE / 8;
+const WAVE_FORMAT_PCM: u16 = 1;
+const WAV_HEADER_BYTES: u64 = 44;
 
 /// Seconds of 16-bit stereo PCM whose RMS over 20 ms windows exceeds the noise floor.
 #[must_use]
@@ -1632,7 +1626,7 @@ pub fn audible_seconds(data: &[u8]) -> f64 {
 
 fn write_wav(path: &Path, data: &[u8]) -> Result<()> {
     use std::io::Write;
-    let data = &data[..data.len() - data.len() % 4];
+    let data = &data[..data.len() - data.len() % usize::from(FRAME_BYTES)];
     let length = u32::try_from(data.len()).map_err(|_| "the clip is too long")?;
     let riff_length = length.checked_add(36).ok_or("the clip is too long")?;
     let mut file = File::create(path).context(path.display())?;
@@ -1640,12 +1634,12 @@ fn write_wav(path: &Path, data: &[u8]) -> Result<()> {
     file.write_all(&riff_length.to_le_bytes())?;
     file.write_all(b"WAVEfmt ")?;
     file.write_all(&16u32.to_le_bytes())?;
-    file.write_all(&1u16.to_le_bytes())?; // PCM
-    file.write_all(&2u16.to_le_bytes())?; // channels
-    file.write_all(&44_100u32.to_le_bytes())?;
+    file.write_all(&WAVE_FORMAT_PCM.to_le_bytes())?;
+    file.write_all(&CHANNELS.to_le_bytes())?;
+    file.write_all(&SAMPLE_RATE.to_le_bytes())?;
     file.write_all(&(SECOND as u32).to_le_bytes())?;
-    file.write_all(&4u16.to_le_bytes())?; // block alignment
-    file.write_all(&16u16.to_le_bytes())?; // bits per sample
+    file.write_all(&FRAME_BYTES.to_le_bytes())?;
+    file.write_all(&BITS_PER_SAMPLE.to_le_bytes())?;
     file.write_all(b"data")?;
     file.write_all(&length.to_le_bytes())?;
     file.write_all(data)?;
@@ -1694,16 +1688,16 @@ fn nvda_audible_speech(checks: &Checks) -> Result<Value> {
         Ok((mark, end, caret))
     })?;
     let mut file = File::open(&recording)?;
-    // Frames are 4 bytes after the 44-byte header.
-    let quiet_start = mark.saturating_sub(3 * SECOND).max(44);
+    let frame = u64::from(FRAME_BYTES);
+    let quiet_start = mark.saturating_sub(3 * SECOND).max(WAV_HEADER_BYTES);
     let quiet = read_at(
         &mut file,
-        quiet_start - (quiet_start - 44) % 4,
-        (3 * SECOND).min(mark.saturating_sub(44)),
+        quiet_start - (quiet_start - WAV_HEADER_BYTES) % frame,
+        (3 * SECOND).min(mark.saturating_sub(WAV_HEADER_BYTES)),
     )?;
     let data = read_at(
         &mut file,
-        mark - mark.saturating_sub(44) % 4,
+        mark - mark.saturating_sub(WAV_HEADER_BYTES) % frame,
         end.saturating_sub(mark),
     )?;
     let clip = checks.output.join("nvda-audible/speech-after-down.wav");
@@ -1722,8 +1716,6 @@ fn nvda_audible_speech(checks: &Checks) -> Result<Value> {
         "note": "Listen to the clip to confirm it says the line; the check only measures sound.",
     }))
 }
-
-// ---------------------------------------------------------------------------- running
 
 struct Check {
     name: &'static str,

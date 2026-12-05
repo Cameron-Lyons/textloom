@@ -29,8 +29,6 @@ pub(super) struct NavigationTarget {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) struct CaretPlacement {
     pub(super) position: Position,
-    // Shows the caret at the start of the next row rather than the end of the
-    // previous one.
     pub(super) prefer_next_row: bool,
 }
 

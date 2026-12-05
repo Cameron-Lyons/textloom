@@ -209,7 +209,6 @@ enum SparsePath {
 pub(crate) struct SparseCoverage {
     pub(crate) recorded: usize,
     pub(crate) replayed: usize,
-    // Sparse applies that shift the paragraphs after the change.
     pub(crate) shifted_tail: usize,
 }
 
@@ -224,7 +223,6 @@ thread_local! {
     };
 }
 
-// Returns the counts since the last call and resets them.
 #[cfg(all(test, any(feature = "egui", feature = "accesskit")))]
 pub(crate) fn take_sparse_coverage() -> SparseCoverage {
     SPARSE_COVERAGE.take()
