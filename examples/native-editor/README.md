@@ -37,13 +37,13 @@ use **Next** or **Previous** to select a match first. An empty replacement
 deletes the match. **Replace all** changes every match. Each command is one undo
 step and respects the current search options and editing mode.
 
-- **Fill Color** and **Font Color** are Excel-style split buttons: the swatch
+- **Fill Color** and **Font Color** are Excel-style split buttons. The swatch
   button applies the last color chosen, initially Yellow and Red, and the arrow
   opens a menu with **No Fill** or **Automatic** and Excel's ten standard colors.
 - **Link** and Ctrl/Command+K open a URL field prefilled with the selected link.
   AltGr and combinations with Alt or both Control and macOS Command do not
   trigger the shortcut.
-  The shortcut and accessibility activation preserve input order: preceding
+  The shortcut and accessibility activation preserve input order. Preceding
   document input finishes before the field opens, and following text reaches
   the field. The URL reflects the final selection and committed preedit.
   Applying it links the selection, or edits the link at the caret; with the
@@ -190,7 +190,7 @@ editable mode. Isolated widget fixtures passed on Linux X11/Wayland, macOS, and
 Windows; the root `RELEASING.md` records source revisions and validation evidence.
 External-application interoperability still needs manual platform signoff.
 
-Hosted interaction probes additionally verify macOS TextEdit HTML/RTF clipboard
+Hosted interaction probes also verify macOS TextEdit HTML/RTF clipboard
 interoperability and native editing guards, and Windows NVDA generated speech,
 selection, replacement/history, and graceful close. macOS clipboard HTML declares
 UTF-8 so TextEdit decodes Unicode correctly. See the
@@ -257,6 +257,5 @@ Before publishing, exercise the native checks in the root `RELEASING.md` on each
 supported host/platform and record the results. The
 [native signoff protocol](NATIVE_QA.md) provides exact steps and a result record
 for physical keyboards, IMEs, readers, and external clipboard applications.
-Do not route raw winit editing
-events to Textloom alongside this egui host: eframe already supplies those events
-through egui.
+Do not route raw winit editing events to Textloom alongside this egui host.
+eframe already supplies those events through egui.

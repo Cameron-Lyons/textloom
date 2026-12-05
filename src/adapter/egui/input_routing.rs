@@ -45,7 +45,7 @@ use egui::{Context, Event, FullOutput, Id, Modifiers, Plugin, RawInput, Ui, View
 /// in the same batch.
 /// The plugin also preserves the plain-text intent of replies to the widget's
 /// [`egui::ViewportCommand::RequestPaste`] for the requesting widget. Replies
-/// may arrive in either of the next **two host input batches** in that viewport.
+/// may arrive in either of the next two host input batches in that viewport.
 /// eframe 0.37's glow and wgpu backends drain clipboard actions before queuing
 /// new viewport commands, so their reply arrives in the second batch. Extra
 /// layout/focus passes inside `Context::run_ui` do not count as host batches.
@@ -53,7 +53,7 @@ use egui::{Context, Event, FullOutput, Id, Modifiers, Plugin, RawInput, Ui, View
 /// The plugin requests repaint until this window closes; the host must honor it.
 ///
 /// egui supplies neither request IDs nor empty-clipboard acknowledgments. The
-/// integration contract is therefore bounded and FIFO: the next paste events
+/// integration contract is therefore bounded and FIFO. The next paste events
 /// in those two batches are replies, in request order. Missing replies expire
 /// after the second batch. Hosts must not interleave unrelated pastes while a
 /// request is outstanding or deliver replies later; those cases cannot be

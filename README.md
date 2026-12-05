@@ -1,11 +1,11 @@
 # Textloom
 
-A native rich-text editing library for Rust, with optional **egui**, **winit**,
-and **AccessKit** adapters. The core works without a window, renderer, browser,
-or async runtime. Its only default dependency is `unicode-segmentation`, and
-this crate forbids unsafe code.
+Textloom is a native rich-text editing library for Rust with optional egui,
+winit, and AccessKit adapters. The core works without a window, renderer,
+browser, or async runtime. Its only default dependency is
+`unicode-segmentation`, and this crate forbids unsafe code.
 
-**Status: 1.0.0-rc.2.** The API may still change before 1.0. Native IME,
+Textloom is at 1.0.0-rc.2. The API may still change before 1.0. Native IME,
 screen-reader, and physical-device signoff remains incomplete. See
 [release readiness](RELEASING.md#current-work-toward-10) and
 [known native limitations](RELEASING.md#native-dependency-limitations).
@@ -16,7 +16,7 @@ screen-reader, and physical-device signoff remains incomplete. See
 
 ## Install
 
-Requires Rust 1.95 or newer.
+Textloom requires Rust 1.95 or newer.
 
 ```toml
 [dependencies]
@@ -54,8 +54,8 @@ The core supports:
 
 - Inline emphasis, font and fill colors, links, headings, quotes, and nested lists.
 - Grapheme-safe selection, navigation, deletion, soft breaks, and IME composition.
-- Literal find/replace, Unicode lowercase matching, and whole-word search.
-- Bounded undo/redo, grouped typing, transactions, and saved-state tracking.
+- Literal find and replace, Unicode lowercase matching, and whole-word search.
+- Bounded undo and redo, grouped typing, transactions, and saved-state tracking.
 - Immutable shared paragraphs and independent, inexpensive editor snapshots.
 
 Positions are `(paragraph index, UTF-8 byte offset)` and must fall on grapheme
@@ -67,7 +67,7 @@ See [editing semantics and examples](GUIDE.md#editing).
 
 `Document` and `Fragment` export plain text, HTML, and the lossless TLFR binary
 format. `selected_fragment()` and `insert_fragment()` preserve rich formatting
-through copy/paste; the host owns clipboard transport.
+through copy and paste. The host owns clipboard transport.
 
 ```rust
 use textloom::{Document, Editor};
@@ -79,8 +79,9 @@ assert_eq!(restored.plain_text(), "Save me");
 ```
 
 The decoder reads TLFR versions 1 and 2 and validates text, spans, and resource
-limits. The encoder writes version 2. HTML/Markdown parsing and embedded objects
-are outside the package's scope. See [interchange contracts](GUIDE.md#rich-clipboard-and-interchange).
+limits. The encoder writes version 2. HTML and Markdown parsing and embedded
+objects are outside the package's scope. See
+[interchange contracts](GUIDE.md#rich-clipboard-and-interchange).
 
 ## egui
 
@@ -96,8 +97,9 @@ ui.add(textloom::adapter::egui::RichTextEditor::new(&mut editor));
 
 Use a stable widget ID for each editor and an egui `ScrollArea` for scrolling.
 The widget handles selection, keyboard shortcuts, IME previews, and accessibility.
-`.read_only(true)` retains selection and copy. Rich clipboard support is opt-in;
-link activation is reported to the host, which decides which targets to open.
+`.read_only(true)` retains selection and copy. Rich clipboard support is opt-in.
+The widget reports link activation to the host, which decides which targets to
+open.
 
 The [egui integration guide](GUIDE.md#egui) covers focus and input routing,
 clipboard replies, fonts, shortcuts, and cache lifetime. Mixed mouse and
@@ -130,10 +132,11 @@ activation, invalidation, and read-only behavior.
 
 ## Performance and validation
 
-Edits rebuild affected paragraphs, history stores localized changes, and Unicode
-indexes are shared and built on demand. The egui widget caches layout and paints
-visible paragraphs. Editing cost still grows with the affected paragraph's size;
-this is intended for text fields and documents with reasonable paragraph sizes.
+Edits rebuild affected paragraphs, history stores localized changes, and
+paragraphs build and share Unicode indexes on demand. The egui widget caches
+layout and paints visible paragraphs. Editing cost still grows with the affected
+paragraph's size, so use Textloom for text fields and documents with reasonable
+paragraph sizes.
 
 See [performance details](GUIDE.md#performance-and-validation) and
 [benchmark measurements](BENCHMARKS.md). To validate a checkout:
@@ -151,8 +154,8 @@ benchmark smoke runs, examples, and the extracted Cargo package.
 
 [CI](https://github.com/Cameron-Lyons/textloom/actions/workflows/ci.yml) checks
 stable and minimum Rust versions, feature combinations, dependency policy, and
-macOS/Windows builds. Separate native jobs exercise rendering and clipboard
-transport. See [CI details](GUIDE.md#ci); automated checks do not replace
+macOS and Windows builds. Separate native jobs exercise rendering and clipboard
+transport. See [CI details](GUIDE.md#ci). Automated checks do not replace
 [native interaction signoff](https://github.com/Cameron-Lyons/textloom/blob/main/examples/native-editor/NATIVE_QA.md).
 
 ## Stable release policy
@@ -166,4 +169,4 @@ See [compatibility rules and publication steps](RELEASING.md),
 [API compatibility details](GUIDE.md#stable-release-policy), and
 [release notes](CHANGELOG.md). Validation scripts never publish a release.
 
-MIT licensed; see [LICENSE](LICENSE).
+Textloom is licensed under the MIT License; see [LICENSE](LICENSE).

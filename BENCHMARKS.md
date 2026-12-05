@@ -1,6 +1,6 @@
 # Performance measurements
 
-Measured locally on October 7–9, 2026 with Rust 1.99.0, Cargo's default release
+Measured locally on October 7 to 9, 2026 with Rust 1.99.0, Cargo's default release
 profile, Linux x86_64, and an Intel Core Ultra 5 325. These are elapsed-time averages from
 the standalone harnesses, not statistical confidence intervals. CPU frequency,
 background work, fonts, accessibility activation, and document contents affect
@@ -52,8 +52,8 @@ iteration by two. Shape tessellation and submission to a native GPU are not meas
 | 10,000 | Local edit + frame | 2,882.31 | 244.33 |
 
 The 10,000-paragraph sample is about 203× faster while idle and 12× faster for
-local edits. The three isolated runs ranged from 9.05–10.19 µs idle and
-239.71–247.31 µs per edit/frame. The widget retains paragraph galleys and geometry,
+local edits. The three isolated runs ranged from 9.05 to 10.19 µs idle and
+239.71 to 247.31 µs per edit/frame. The widget retains paragraph galleys and geometry,
 checks an immutable content token, detects egui font-cache resets through a
 small cached galley, and paints only visible paragraphs. An edit still checks
 paragraph identities and rebuilds geometry across the document; initial layout
@@ -227,7 +227,7 @@ above. Middle queries start in paragraph 50,000; end queries start in paragraph
 starts at `match` and selects `MATCH`. The wrap cases start at the document's
 final caret or initial caret and select the first or last accepted match.
 
-These repeated-paragraph queries improved from roughly 14–29 ms to about 1 µs.
+These repeated-paragraph queries improved from roughly 14 to 29 ms down to about 1 µs.
 The small after-values are sensitive to timer resolution and background work;
 their last digits do not indicate a precision guarantee. Navigation now starts
 at the selection boundary paragraph and traverses paragraph indexes in the
@@ -407,7 +407,7 @@ or 40 times. After one replace/undo warmup, each sample averages 50 replacements
 of both matches with `replacement`, followed by undo. The history byte limit is
 64 MiB so the larger contiguous undo delta remains available. Complete untouched
 paragraphs stay shared until a text join requires materializing them; joins still
-normalize grapheme boundaries and formatting. These samples use 24–27% less
+normalize grapheme boundaries and formatting. These samples use 24 to 27% less
 time. Searching, paragraph vectors, and contiguous history deltas still scale
 with the intervening document. Dense replacement did not improve in this run:
 10,000 replacements plus undo measured 297.16 µs before and 310.50 µs after.
@@ -479,7 +479,7 @@ Publication clones their properties and updates current bounds and scaled
 character geometry. Builder-only scalar offsets and row/style fields are
 discarded after construction; static node property metadata remains cached per
 run. Every frame still publishes all nodes and clones owned strings and arrays.
-Both samples use about 7–8% less time; native assistive technology and GPU
+Both samples use about 7 to 8% less time; native assistive technology and GPU
 submission remain outside these measurements.
 
 The expanded serialization controls measured 100,000-paragraph native export
@@ -528,7 +528,7 @@ paragraph. Editing inserts `🇨🇦` at the midpoint and undoes it, averaging 1
 pairs. Its new caret requires regional-indicator parity beyond the local
 window, so each rebuilt paragraph falls back to its full index. All-match
 search warms one query, then averages 50 searches with 10,000 results each.
-Both controls stayed in a similar range. Tests additionally cover long emoji,
+Both controls stayed in a similar range. Tests also cover long emoji,
 combining-mark, and Indic contexts, cold and indexed snapping at every byte,
 joined editing carets, and index reuse. Bounded attempts avoid repeatedly
 rescanning the complete prefix of a contextual run.
@@ -772,7 +772,7 @@ side once.
 
 One trade-off was noted without a harness row: long non-ASCII paragraphs now pay
 Unicode word segmentation for accessibility word starts, about twice the
-previous per-keystroke accessibility cost at 10–200 KB; ASCII paragraphs skip it.
+previous per-keystroke accessibility cost at 10 to 200 KB; ASCII paragraphs skip it.
 
 A subsequent feature pass added computed list numbering, fill colors, soft line
 breaks, hyperlinks, and block quotes without re-running the harnesses. Ordered
@@ -780,8 +780,8 @@ items now store only optional explicit starts, so list edits no longer rewrite
 the following items: displayed numbers are computed in one pass after a change
 to paragraph kinds or count, then cached, and egui rebuilds only markers whose
 number changed. The two 10,000-item list rows above predate this model. With
-links supported, typing measured during that pass took about 4–5 µs per
-keystroke in a paragraph with 1,000 style runs and 76–95 µs with 20,000 runs,
+links supported, typing measured during that pass took about 4 to 5 µs per
+keystroke in a paragraph with 1,000 style runs and 76 to 95 µs with 20,000 runs,
 the magnitude measured before links were added; these figures carry the same
 caveats as the table above.
 
@@ -951,14 +951,14 @@ Single-paragraph search rows repeat
 start mid-paragraph. The two-paragraph query is `café 👩‍💻.\nA short`, searched
 from paragraph 50,000 of `A short paragraph with Unicode café 👩‍💻.` paragraphs.
 Whole-word presses in the middle of 1.1 MB Cyrillic, Greek, and space-separated
-CJK paragraphs took about 11–19 µs afterwards, down from milliseconds. Egui rows
+CJK paragraphs took about 11 to 19 µs afterwards, down from milliseconds. Egui rows
 use an 800×600 scroll area, with the editor focused where input is involved; the
 long paragraph repeats `café 👩‍💻 नमस्ते 🇺🇸 `, and the highlighted one adds
 `match` to that phrase. After merging the ranges of batched edits, frames with
-1, 2, 4, or 8 edits at 100,000 paragraphs measured about 35–42 µs.
+1, 2, 4, or 8 edits at 100,000 paragraphs measured about 35 to 42 µs.
 
 Some costs remain or grew. Missing queries that wrap through 100,000 short
-paragraphs took 2–4% longer. Self-overlapping queries such as `test` still scan
+paragraphs took 2 to 4% longer. Self-overlapping queries such as `test` still scan
 their paragraph, about 0.27 ms per press in the 1.1 MB paragraph. Whole-word
 presses in text without ASCII spaces, such as unspaced Japanese, still segment
 from the paragraph start, about 7.5 ms near the end of a 1 MB paragraph. The
@@ -994,9 +994,9 @@ HarfRust, and the upgrade also divides ligature widths among their letters.
 | 10,000 paragraphs, initial frame | 126,771.29 | 100,387.02 |
 | 10,000 paragraphs, width invalidation + frame | 140,562.74 | 105,419.03 |
 
-Idle and retained frames took 2–8% longer, about 0.3–0.7 µs. Edits, paragraph
-splits, and multi-edit frames were 3–16% faster, initial layout and invalidation
-5–46% faster, and accessible edits 4–8% slower.
+Idle and retained frames took 2 to 8% longer, about 0.3 to 0.7 µs. Edits, paragraph
+splits, and multi-edit frames were 3 to 16% faster, initial layout and invalidation
+5 to 46% faster, and accessible edits 4 to 8% slower.
 
 The harness text has no ligatures, so a separate probe measured them with
 egui's default font. Each of 10,000 distinct paragraphs read `Paragraph N:
@@ -1308,7 +1308,7 @@ builds, tests, or benchmarks ran during measurement.
 | 10,000 | Change link + undo | 419.16 | 223.97 |
 
 Unlinked controls remained similar: short insert/undo samples across 100 to
-100,000 paragraphs measured 0.32–0.34 µs, and local formatting/undo in 10,000
+100,000 paragraphs measured 0.32 to 0.34 µs, and local formatting/undo in 10,000
 unlinked spans measured 20.35 µs before and 20.29 µs after. Sub-microsecond
 formatting controls varied by hundredths of a microsecond. These averages are
 workload-specific, not confidence intervals or native input-latency measurements.
@@ -1416,7 +1416,7 @@ between unique delimiters, searched in lowercase. Each averages 100 operations.
 | Selected ASCII match before an unselected Unicode suffix | 361.42 | 34.66 |
 
 An excluded overlapping `ana` selection in `banana` measured 0.05 µs in both
-versions. Existing find-navigation controls stayed around 0.15–0.21 µs. The
+versions. Existing find-navigation controls stayed around 0.15 to 0.21 µs. The
 sub-microsecond rejection values are near the harness's measurement floor;
 they show that unrelated suffixes are no longer scanned, not precise latency
 ratios. Whole-word context and overlapping-query membership may still require
@@ -1459,9 +1459,9 @@ Document construction and initial save-point setup were outside the timed loops.
 
 | Operation | Before | After |
 | --- | ---: | ---: |
-| Edit and undo in the first of 100,001 paragraphs, checking saved state after each command | 47.3–47.4 µs | 0.40–0.42 µs |
-| Same cycle in the middle paragraph | 69.7–72.0 µs | 0.40–0.44 µs |
-| Same cycle in the last paragraph | 94.2–96.2 µs | 0.39 µs |
+| Edit and undo in the first of 100,001 paragraphs, checking saved state after each command | 47.3 to 47.4 µs | 0.40 to 0.42 µs |
+| Same cycle in the middle paragraph | 69.7 to 72.0 µs | 0.40 to 0.44 µs |
+| Same cycle in the last paragraph | 94.2 to 96.2 µs | 0.39 µs |
 | Find three whole-word matches across two 490 KB gaps | 8.42 ms | 0.296 ms |
 
 The editing fixture repeats `abc\n` 100,000 times. Each timing averages 2,000
@@ -1488,8 +1488,8 @@ A separate release-mode probe compared two implementations of the new
 accessible list grouping. It retained one open bullet list at each of the 256
 indentation levels, then appended 100,000 items at the deepest level.
 Replacing a scan of all open levels with a stack reduced the grouping pass
-from 10.50–10.53 ms to 0.209–0.210 ms. A flat 100,000-item list took
-0.205–0.207 ms, down from 0.246 ms. Each sample averaged eight passes. A
+from 10.50 to 10.53 ms down to 0.209 to 0.210 ms. A flat 100,000-item list took
+0.205 to 0.207 ms, down from 0.246 ms. Each sample averaged eight passes. A
 million-paragraph mix of indentations, restarts, headings, and ordinary text
 produced identical group ranges, positions, and sizes in both implementations.
 
@@ -1512,7 +1512,7 @@ that the text has no link. This also applies when the final character of the
 paragraph has a link.
 
 On x86-64 Linux with Rust 1.100.0 in release mode, the four combinations of
-API and linked or unlinked suffix took 0.30–0.42 ms per lookup before the
+API and linked or unlinked suffix took 0.30 to 0.42 ms per lookup before the
 change. All four measured below 0.1 µs afterward, near the timer's resolution.
 Each of three paired runs constructed 100 fresh documents per case and timed
 only the lookup. A regression also checks that the grapheme index stays
@@ -1534,12 +1534,12 @@ direction and retained undo history. The table shows median time per deletion
 across three paired runs. Allocation counts include requested allocations
 and reallocations during editing and exclude setup.
 
-| Paragraph | Direction | Before (µs) | After (µs) | Requested bytes per operation, before → after |
+| Paragraph | Direction | Before (µs) | After (µs) | Requested bytes per operation, before to after |
 | --- | --- | ---: | ---: | ---: |
-| 170 KB ASCII | Backward | 724 | 46 | 3.08 MB → 0.34 MB |
-| 170 KB ASCII | Forward | 740 | 37 | 3.08 MB → 0.34 MB |
-| 270 KB Greek and CJK with combining marks | Backward | 3,113 | 75 | 3.44 MB → 0.54 MB |
-| 270 KB Greek and CJK with combining marks | Forward | 3,106 | 42 | 3.44 MB → 0.54 MB |
+| 170 KB ASCII | Backward | 724 | 46 | 3.08 MB to 0.34 MB |
+| 170 KB ASCII | Forward | 740 | 37 | 3.08 MB to 0.34 MB |
+| 270 KB Greek and CJK with combining marks | Backward | 3,113 | 75 | 3.44 MB to 0.54 MB |
+| 270 KB Greek and CJK with combining marks | Forward | 3,106 | 42 | 3.44 MB to 0.54 MB |
 
 Each paragraph contained 10,000 repetitions of a short phrase with spaces.
 Resolving a nearby word boundary avoids retaining a full word index in

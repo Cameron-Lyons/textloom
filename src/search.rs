@@ -58,7 +58,7 @@ impl Document {
     /// Matching is literal. LF, CRLF, a lone CR, or U+2029 in `query` matches
     /// a paragraph break, and U+2028 matches a soft line break. A match always
     /// covers complete graphemes, so an occurrence that would split one does
-    /// not match. Matches do not overlap: each is the first acceptable
+    /// not match. Matches do not overlap. Each is the first acceptable
     /// occurrence that starts at or after the end of the previous match. An
     /// empty query matches nothing.
     #[must_use]

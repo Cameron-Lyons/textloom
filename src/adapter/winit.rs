@@ -315,9 +315,10 @@ impl WinitAdapter {
         }
     }
 
-    /// Whether the editor has keyboard focus: the host marked the widget focused
-    /// with [`set_focused`](Self::set_focused), and the window has not reported
-    /// losing focus. Key, IME, and paste input is returned unhandled otherwise.
+    /// Whether the editor has keyboard focus, meaning the host marked the widget
+    /// focused with [`set_focused`](Self::set_focused) and the window has not
+    /// reported losing focus. Key, IME, and paste input is returned unhandled
+    /// otherwise.
     #[must_use]
     pub fn is_focused(&self) -> bool {
         self.focused && !self.window_unfocused
@@ -373,7 +374,7 @@ impl WinitAdapter {
     /// logical window coordinates.
     ///
     /// Call this every frame while the editor has focus, and at least once after it
-    /// loses focus. Only changes reach the window: IME is allowed when the editor
+    /// loses focus. Only changes reach the window. IME is allowed when the editor
     /// gains focus and again after [`Ime::Disabled`], and disallowed once when the
     /// editor loses widget focus or becomes read-only. The caret area is sent when
     /// it moves, and again after [`Ime::Enabled`]. When the editor dropped a

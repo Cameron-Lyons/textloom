@@ -6,7 +6,7 @@ use crate::{Error, Selection};
 
 /// An active IME composition, as [`Editor::composition`] reports it.
 ///
-/// The preedit text is transient: it is not part of the document or of
+/// The preedit text is transient. It is not part of the document or of
 /// history. [`Editor::commit_composition`] replaces the `replacement` selection with the
 /// committed text, and [`Editor::cancel_composition`] discards the preedit and
 /// restores that selection. Fields may be added in minor releases.
@@ -113,7 +113,7 @@ impl Editor {
     ///
     /// # Errors
     ///
-    /// This does not fail in practice: the replacement selection stays valid
+    /// This does not fail in practice. The replacement selection stays valid
     /// because commands that would change the document are rejected during a
     /// composition.
     pub fn commit_composition(&mut self, text: &str) -> Result<(), Error> {

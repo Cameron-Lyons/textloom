@@ -1,4 +1,4 @@
-//! The AccessKit adapter: publishes an editor as an AccessKit tree and
+//! AccessKit adapter that publishes an editor as an AccessKit tree and
 //! carries out AccessKit action requests.
 
 use super::{AccessibilityOutcome, AccessibleAction, Focus, node_semantics};
@@ -28,7 +28,7 @@ pub enum AccessKitError {
     /// The adapter has run out of node IDs. It takes them in order upward from
     /// its root ID and does not give out the IDs of removed nodes again.
     NodeIdExhausted,
-    /// The text position is not in the published tree: its node is not a text
+    /// The text position is not in the published tree. Its node is not a text
     /// run of the last update, or its character index is beyond the run's end.
     InvalidTextPosition(TextPosition),
     /// The action request lacks the data that its action needs, or carries data
@@ -272,7 +272,7 @@ impl<'cache> Staged<'cache> {
 ///   its URL and the linked text as its label, and supports `Click`.
 ///
 /// [`update`](Self::update) builds the first tree and then incremental updates
-/// that republish only what changed: unchanged paragraphs keep their node IDs
+/// that republish only what changed. Unchanged paragraphs keep their node IDs
 /// and cached nodes, and a selection change republishes only the text input.
 /// Node IDs count up from the root ID given to [`try_new`](Self::try_new), which is 1
 /// for [`Default`], and the IDs of removed nodes are not given out again. The
