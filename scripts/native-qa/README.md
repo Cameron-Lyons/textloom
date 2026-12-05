@@ -103,7 +103,7 @@ UI, transport, stale-copy, and malformed-observation failures stop execution.
 The quote assertion still requires positive first-line and subsequent-line
 indents. `last_feature_html` records the most recent native representation.
 
-Allow roughly 6.5–7.5 minutes for the complete interaction step with these
+Allow about 6.5 to 7.5 minutes for the complete interaction step with these
 comparisons (an estimate until hosted execution); its timeout is eight minutes,
 including helper compilation and cleanup. Rust tests check orchestration and
 oracles without a desktop; they do not establish that AppKit, System Events,

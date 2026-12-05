@@ -1,15 +1,15 @@
 //! Embeds a `RichTextEditor` with a formatting toolbar in an egui UI.
 //!
 //! The example renders a single headless frame from default input, so it needs no
-//! window: a real host calls `editor_ui` from its own egui update loop. Run it with
-//! `cargo run --example egui_editor --features egui`.
+//! window. A real host calls `editor_ui` from its own egui update loop. Run it
+//! with `cargo run --example egui_editor --features egui`.
 
 use textloom::adapter::egui::{RichTextEditor, install_input_routing};
 use textloom::{Editor, ParagraphKind, StylePatch};
 
 /// Shows a toolbar of formatting buttons above a scrollable editor.
 ///
-/// Errors are shown in red rather than dropped: errors from toolbar commands
+/// Errors are shown in red rather than dropped. Errors from toolbar commands
 /// appear between the toolbar and the editor, and errors reported by the editor
 /// widget appear below it.
 fn editor_ui(ui: &mut egui::Ui, editor: &mut Editor) {

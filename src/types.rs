@@ -13,7 +13,7 @@ use std::sync::Arc;
 /// never splits a character, a combining sequence, an emoji sequence, or a
 /// flag.
 ///
-/// Paragraph breaks are not part of any paragraph's text: the end of one
+/// Paragraph breaks are not part of any paragraph's text. The end of one
 /// paragraph and the start of the next are different positions, one step
 /// apart.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -349,7 +349,7 @@ impl SelectionStyle {
     }
 }
 
-/// A partial formatting change: each `Some` attribute replaces that attribute,
+/// A partial formatting change. Each `Some` attribute replaces that attribute,
 /// and each `None` attribute leaves it unchanged.
 ///
 /// [`Editor::apply_style`](crate::Editor::apply_style) applies a patch to the
@@ -466,7 +466,7 @@ pub enum ParagraphKind {
 
 /// A caret movement for [`Editor::move_cursor`](crate::Editor::move_cursor).
 ///
-/// Movements are logical: they follow the order of the text, not its layout,
+/// Movements are logical. They follow the order of the text, not its layout,
 /// so a renderer provides movement across wrapped rows and bidirectional text
 /// itself. Word movements stop at Unicode words and at runs of punctuation,
 /// symbols, or emoji, skipping whitespace.
@@ -569,7 +569,7 @@ pub enum Error {
     /// The range's start comes after its end.
     InvalidRange,
     /// The paragraph passed to [`Paragraph::try_new`](crate::Paragraph::try_new) is
-    /// malformed: its text contains CR, LF, or U+2029, or its spans do not
+    /// malformed because its text contains CR, LF, or U+2029, or its spans do not
     /// cover the text contiguously with nonempty ranges whose ends fall on
     /// grapheme boundaries.
     InvalidFragment,
