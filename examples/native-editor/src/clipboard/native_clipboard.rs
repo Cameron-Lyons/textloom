@@ -570,11 +570,6 @@ impl NativeClipboard {
             env::current_exe().map_err(|_| "Clipboard helper executable is unavailable")?;
         let mut command = Command::new(executable);
         command.arg(operation);
-        if operation == "--native-clipboard-copy" {
-            // Retain the helper protocol's legacy owner argument, but never
-            // lend the blocking UI thread's HWND to a helper.
-            command.arg("0");
-        }
         if let Some(backend) = self.backend {
             command.env("TEXTLOOM_CLIPBOARD_BACKEND", backend);
         }
@@ -844,30 +839,27 @@ impl Drop for NativeClipboard {
 /// Runs a clipboard helper if `arguments`, the host's arguments without the
 /// program name, request one; returns `None` otherwise.
 ///
-/// `--native-clipboard-copy OWNER` reads a [`NativeItem`] from stdin,
-/// publishes it (`OWNER` is a legacy argument, ignored), and writes
-/// [`READY`]; on Linux it then serves the clipboard until another application
-/// takes it over or the host stops it. `--native-clipboard-read` writes one
-/// byte, 1 if the clipboard holds a rich item and 0 if not, followed by the
-/// item. On Linux, both exit with the host process.
+/// `--native-clipboard-copy` reads a [`NativeItem`] from stdin, publishes
+/// it, and writes [`READY`]; on Linux it then serves the clipboard until
+/// another application takes it over or the host stops it.
+/// `--native-clipboard-read` writes one byte, 1 if the clipboard holds a rich
+/// item and 0 if not, followed by the item. Neither takes further arguments.
+/// On Linux, both exit with the host process.
 pub fn helper(arguments: &[OsString]) -> Option<Result<(), String>> {
     let operation = arguments.first()?.to_str()?;
     if operation != "--native-clipboard-copy" && operation != "--native-clipboard-read" {
         return None;
     }
     Some((|| {
+        if arguments.len() != 1 {
+            return Err("Clipboard helper arguments were invalid".into());
+        }
         #[cfg(target_os = "linux")]
         linux::exit_with_parent()?;
         if operation == "--native-clipboard-copy" {
-            let owner: usize = arguments
-                .get(1)
-                .and_then(|value| value.to_str())
-                .and_then(|value| value.parse().ok())
-                .filter(|_| arguments.len() == 2)
-                .ok_or("Clipboard helper owner was invalid")?;
             let item = read_item(io::stdin().lock())?;
             item.fragment()?;
-            platform::publish(&item, owner)?;
+            platform::publish(&item)?;
             #[cfg(not(target_os = "linux"))]
             {
                 io::stdout()
@@ -878,9 +870,6 @@ pub fn helper(arguments: &[OsString]) -> Option<Result<(), String>> {
                     .map_err(|_| "Clipboard acknowledgement failed")?;
             }
         } else {
-            if arguments.len() != 1 {
-                return Err("Clipboard capture helper arguments were invalid".into());
-            }
             let item = platform::read()?;
             let mut output = io::stdout().lock();
             output
@@ -905,6 +894,20 @@ mod tests {
 
     fn item() -> NativeItem {
         NativeItem::from_fragment(&Fragment::from_text("café 日本語👩🏽\u{200d}💻\nsecond")).unwrap()
+    }
+
+    #[test]
+    fn helpers_reject_arguments_before_touching_the_clipboard() {
+        // Includes the copy helper's retired window owner argument.
+        for operation in ["--native-clipboard-copy", "--native-clipboard-read"] {
+            assert_eq!(
+                helper(&[operation.into(), "0".into()]),
+                Some(Err("Clipboard helper arguments were invalid".to_owned())),
+                "{operation}"
+            );
+        }
+        assert_eq!(helper(&["--smoke-test".into()]), None);
+        assert_eq!(helper(&[]), None);
     }
 
     #[cfg(target_os = "macos")]

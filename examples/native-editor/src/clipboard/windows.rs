@@ -30,8 +30,8 @@ const HTML_SUFFIX: &str = "<!--EndFragment--></body></html>";
 const MAX_HTML_HEADER_BYTES: usize = 8192;
 
 /// Publishes `item` with a helper-local window as the clipboard owner and
-/// verifies each format by reading it back. The legacy host handle is ignored.
-pub fn publish(item: &NativeItem, _owner: usize) -> Result<(), String> {
+/// verifies each format by reading it back.
+pub fn publish(item: &NativeItem) -> Result<(), String> {
     checked_size(item.rich.len(), "rich clipboard")?;
     if item.rich.is_empty() {
         return Err("Windows rich clipboard copy requires a framed rich payload".into());

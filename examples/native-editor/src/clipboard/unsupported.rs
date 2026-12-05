@@ -5,7 +5,7 @@ use super::NativeItem;
 
 const UNSUPPORTED: &str = "Native rich clipboard is not supported on this platform";
 
-pub(super) fn publish(_item: &NativeItem, _owner: usize) -> Result<(), String> {
+pub(super) fn publish(_item: &NativeItem) -> Result<(), String> {
     Err(UNSUPPORTED.into())
 }
 
