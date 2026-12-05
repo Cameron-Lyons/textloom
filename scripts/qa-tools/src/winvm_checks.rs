@@ -1867,6 +1867,7 @@ fn run_checks(checks: &Checks, selected: &[&Check], runs: usize) -> Result<()> {
             // Defense in depth only: the checks report every failure they can
             // foresee, including bad guest data, through their `Result`. Should
             // one panic anyway, the run records it and goes on to the next check.
+            #[expect(clippy::disallowed_methods)]
             let outcome = panic::catch_unwind(AssertUnwindSafe(|| (check.run)(&run_checks)));
             let mut result = match outcome {
                 Ok(Ok(result)) => result,
