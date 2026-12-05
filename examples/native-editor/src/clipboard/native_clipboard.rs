@@ -910,6 +910,14 @@ mod tests {
         assert_eq!(helper(&[]), None);
     }
 
+    #[test]
+    fn host_starts_helpers_with_only_their_operation() {
+        for operation in ["--native-clipboard-copy", "--native-clipboard-read"] {
+            let command = NativeClipboard::default().command(operation).unwrap();
+            assert_eq!(command.get_args().collect::<Vec<_>>(), [operation]);
+        }
+    }
+
     #[cfg(target_os = "macos")]
     #[test]
     fn native_html_preserves_wrappers_quote_groups_and_escaped_text() {
