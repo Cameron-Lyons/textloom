@@ -140,6 +140,17 @@ pub(super) struct Snapshot {
     next_serial: u64,
 }
 
+/// The editor state that [`Snapshot::publish`] describes besides the document
+/// and selection.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct PublishOptions {
+    /// Whether the editor rejects edits, so offers no actions that change text.
+    pub(super) read_only: bool,
+    /// Whether a focus at a soft-wrap seam is at the start of the next row
+    /// rather than the end of the previous one.
+    pub(super) focus_prefer_next_row: bool,
+}
+
 #[derive(Debug)]
 struct Splice {
     replaced: Range<usize>,
@@ -658,7 +669,6 @@ impl Snapshot {
         })
     }
 
-    #[allow(clippy::too_many_arguments)]
     pub(super) fn publish(
         &self,
         ui: &Ui,
@@ -666,9 +676,12 @@ impl Snapshot {
         editor: &Editor,
         layouts: &ParagraphLayouts,
         origin: Pos2,
-        read_only: bool,
-        focus_prefer_next_row: bool,
+        options: PublishOptions,
     ) {
+        let PublishOptions {
+            read_only,
+            focus_prefer_next_row,
+        } = options;
         let selection = editor.selection();
         if ui
             .ctx()
@@ -1684,8 +1697,10 @@ mod tests {
                     &editor,
                     &layouts,
                     origin,
-                    false,
-                    true,
+                    PublishOptions {
+                        read_only: false,
+                        focus_prefer_next_row: true,
+                    },
                 );
             });
             output.textures_delta.clear();
@@ -1838,7 +1853,11 @@ mod tests {
                     }
                 }
             } else {
-                snapshot.publish(ui, widget_id, editor, layouts, origin, read_only, true);
+                let options = PublishOptions {
+                    read_only,
+                    focus_prefer_next_row: true,
+                };
+                snapshot.publish(ui, widget_id, editor, layouts, origin, options);
             }
             responses = snapshot
                 .paragraphs
@@ -2059,8 +2078,10 @@ mod tests {
                 editor,
                 layouts,
                 origin,
-                false,
-                focus_prefer_next_row,
+                PublishOptions {
+                    read_only: false,
+                    focus_prefer_next_row,
+                },
             );
         });
         let update = output.platform_output.accesskit_update.take().unwrap();

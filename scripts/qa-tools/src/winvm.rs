@@ -1716,6 +1716,18 @@ mod tests {
     }
 
     #[test]
+    fn config_debug_output_omits_the_token() {
+        let config = Config {
+            port: 8123,
+            token: "0123456789abcdef".to_owned(),
+        };
+        for debug in [format!("{config:?}"), format!("{config:#?}")] {
+            assert!(debug.contains("8123"), "{debug}");
+            assert!(!debug.contains(&config.token), "{debug}");
+        }
+    }
+
+    #[test]
     fn shared_names_cannot_leave_the_share() {
         let harness = harness();
         for name in ["..%2Fconfig.json", ".hidden", "", "a/b"] {

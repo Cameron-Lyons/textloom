@@ -38,6 +38,18 @@ pub(super) struct InputOptions {
     pub(super) heading_shortcuts: bool,
 }
 
+/// The editor that an input event applies to, with the state that applying
+/// it reads and updates.
+pub(super) struct InputTarget<'a> {
+    pub(super) editor: &'a mut Editor,
+    pub(super) layouts: &'a ParagraphLayouts,
+    /// The column kept for a later vertical movement.
+    pub(super) vertical_navigation: &'a mut Option<VerticalNavigation>,
+    /// Where failed edits are recorded.
+    pub(super) errors: &'a mut Vec<Error>,
+    pub(super) options: &'a InputOptions,
+}
+
 pub(super) fn is_plain_paste_shortcut(event: &Event) -> bool {
     matches!(event, Event::Key { key: Key::V, pressed: true, modifiers, .. }
         if modifiers.command && modifiers.shift && !modifiers.alt
@@ -67,20 +79,22 @@ pub(super) fn reads_layout(os: OperatingSystem, event: &Event, options: &InputOp
     }
 }
 
-#[allow(clippy::too_many_arguments)]
 pub(super) fn handle_event(
-    editor: &mut Editor,
+    target: InputTarget<'_>,
     ui: &Ui,
     event: &Event,
     event_modifiers: Modifiers,
-    layouts: &ParagraphLayouts,
-    vertical_navigation: &mut Option<VerticalNavigation>,
     commit_echo: &mut Option<CommitEcho>,
-    errors: &mut Vec<Error>,
     interrupted: &mut bool,
-    options: &InputOptions,
     clipboard: &mut Option<&mut dyn RichClipboard>,
 ) -> bool {
+    let InputTarget {
+        editor,
+        layouts,
+        vertical_navigation,
+        errors,
+        options,
+    } = target;
     if is_commit_echo(commit_echo, event, editor) {
         return true;
     }
@@ -255,15 +269,17 @@ pub(super) fn handle_event(
             // Printable and clipboard keys may deliver their actual input as a later event.
             let composing = editor.composition().is_some();
             let handled = handle_key(
-                editor,
+                InputTarget {
+                    editor,
+                    layouts,
+                    vertical_navigation,
+                    errors,
+                    options,
+                },
                 ui.os(),
                 *key,
                 *physical_key,
                 *modifiers,
-                layouts,
-                vertical_navigation,
-                errors,
-                options,
             );
             *interrupted |= composing && editor.composition().is_none();
             if handled && !options.read_only {
@@ -454,18 +470,20 @@ fn classify_key(
     })
 }
 
-#[allow(clippy::too_many_arguments)]
 pub(super) fn handle_key(
-    editor: &mut Editor,
+    target: InputTarget<'_>,
     os: OperatingSystem,
     key: Key,
     physical_key: Option<Key>,
     modifiers: Modifiers,
-    layouts: &ParagraphLayouts,
-    vertical_navigation: &mut Option<VerticalNavigation>,
-    errors: &mut Vec<Error>,
-    options: &InputOptions,
 ) -> bool {
+    let InputTarget {
+        editor,
+        layouts,
+        vertical_navigation,
+        errors,
+        options,
+    } = target;
     // Keys delegated to the host and blocked edits keep the painted caret and
     // the column used by a later vertical movement.
     let Some(key_command) =
