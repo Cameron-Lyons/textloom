@@ -1234,16 +1234,25 @@ fn selection_contains_list(editor: &Editor) -> bool {
 }
 
 #[cfg(test)]
-#[allow(unused_must_use)]
 mod tests {
     use super::*;
     use crate::{Position, Selection, StylePatch};
     use std::mem;
     use winit::keyboard::NativeKeyCode;
 
+    /// Uses an [`InputOutcome`] so tests that only care about editor state do
+    /// not need a module-wide `unused_must_use` allowance.
+    fn discard(outcome: InputOutcome) {
+        let _ = (
+            outcome.handled,
+            outcome.changed,
+            outcome.clipboard.is_some(),
+        );
+    }
+
     fn focused(editor: &mut Editor) -> WinitAdapter {
         let mut adapter = WinitAdapter::new().command_modifier(CommandModifier::Control);
-        adapter.set_focused(true, editor);
+        discard(adapter.set_focused(true, editor));
         adapter
     }
 
@@ -1292,21 +1301,23 @@ mod tests {
             let mut editor = Editor::default();
             let mut adapter = focused(&mut editor);
             for text in ["a", "b"] {
-                key(
+                discard(key(
                     &mut adapter,
                     &mut editor,
                     Key::Character(text.into()),
                     Some(text),
-                );
+                ));
             }
             assert_eq!(editor.undo_len(), 1);
 
             if window_blur {
-                adapter
-                    .handle_window_event(&WindowEvent::Focused(false), &mut editor)
-                    .unwrap();
+                discard(
+                    adapter
+                        .handle_window_event(&WindowEvent::Focused(false), &mut editor)
+                        .unwrap(),
+                );
             } else {
-                adapter.set_focused(false, &mut editor);
+                discard(adapter.set_focused(false, &mut editor));
             }
             assert!(!adapter.is_focused(), "window blur: {window_blur}");
             assert!(
@@ -1320,19 +1331,21 @@ mod tests {
                 "window blur: {window_blur}"
             );
             if window_blur {
-                adapter
-                    .handle_window_event(&WindowEvent::Focused(true), &mut editor)
-                    .unwrap();
+                discard(
+                    adapter
+                        .handle_window_event(&WindowEvent::Focused(true), &mut editor)
+                        .unwrap(),
+                );
             } else {
-                adapter.set_focused(true, &mut editor);
+                discard(adapter.set_focused(true, &mut editor));
             }
             for text in ["c", "d"] {
-                key(
+                discard(key(
                     &mut adapter,
                     &mut editor,
                     Key::Character(text.into()),
                     Some(text),
-                );
+                ));
             }
             assert_eq!(editor.document().plain_text(), "abcd");
             assert_eq!(editor.undo_len(), 2);
@@ -1353,7 +1366,7 @@ mod tests {
             editor.select_all();
             let selection = editor.selection();
             let mut adapter = WinitAdapter::new().command_modifier(command_modifier);
-            adapter.set_focused(true, &mut editor);
+            discard(adapter.set_focused(true, &mut editor));
             adapter.set_modifiers(modifiers);
             for level in 1..=6 {
                 let outcome = key(
@@ -1399,7 +1412,7 @@ mod tests {
             );
             let history = editor.undo_len();
             let revision = editor.document().revision();
-            adapter.set_read_only(true, &mut editor);
+            discard(adapter.set_read_only(true, &mut editor));
             for shortcut in ["0", "1", "2", "3", "4", "5", "6"] {
                 let outcome = key(
                     &mut adapter,
@@ -1422,12 +1435,12 @@ mod tests {
     fn numeric_keys_and_altgr_text_do_not_trigger_heading_shortcuts() {
         let mut editor = Editor::default();
         let mut adapter = focused(&mut editor);
-        key(
+        discard(key(
             &mut adapter,
             &mut editor,
             Key::Character("1".into()),
             Some("1"),
-        );
+        ));
         let ctrl_alt = chord(
             &mut adapter,
             &mut editor,
@@ -1460,7 +1473,7 @@ mod tests {
             assert!(!outcome.handled && !outcome.changed, "{modifiers:?}");
         }
         let revision = editor.document().revision();
-        adapter.set_read_only(true, &mut editor);
+        discard(adapter.set_read_only(true, &mut editor));
         let outcome = chord(
             &mut adapter,
             &mut editor,
@@ -1487,7 +1500,7 @@ mod tests {
             let mut editor = Editor::from_text(text);
             editor.set_selection(selection).unwrap();
             let mut adapter = WinitAdapter::new().command_modifier(CommandModifier::Super);
-            adapter.set_focused(true, &mut editor);
+            discard(adapter.set_focused(true, &mut editor));
             adapter.set_modifiers(ModifiersState::SUPER);
             let outcome = key(
                 &mut adapter,
@@ -1530,9 +1543,9 @@ mod tests {
             .set_selection(Selection::caret(editor.document().end()))
             .unwrap();
         let mut adapter = WinitAdapter::new().command_modifier(CommandModifier::Super);
-        adapter.set_focused(true, &mut editor);
+        discard(adapter.set_focused(true, &mut editor));
         adapter.set_modifiers(ModifiersState::SUPER);
-        adapter.set_read_only(true, &mut editor);
+        discard(adapter.set_read_only(true, &mut editor));
         let outcome = key(
             &mut adapter,
             &mut editor,
@@ -1540,7 +1553,7 @@ mod tests {
             None,
         );
         assert!(outcome.handled && !outcome.changed);
-        adapter.set_read_only(false, &mut editor);
+        discard(adapter.set_read_only(false, &mut editor));
         editor.update_composition("候", None).unwrap();
         let outcome = key(
             &mut adapter,
@@ -1559,12 +1572,12 @@ mod tests {
             (ModifiersState::CONTROL | ModifiersState::SUPER, "one tw"),
         ] {
             adapter.set_modifiers(modifiers);
-            key(
+            discard(key(
                 &mut adapter,
                 &mut editor,
                 Key::Named(NamedKey::Backspace),
                 None,
-            );
+            ));
             assert_eq!(editor.document().plain_text(), expected);
             assert!(editor.undo(), "{modifiers:?}");
         }
@@ -1645,12 +1658,12 @@ mod tests {
     fn read_only_keeps_selection_and_copy_without_changing_history() {
         let mut editor = Editor::from_text("original");
         let mut adapter = focused(&mut editor);
-        key(
+        discard(key(
             &mut adapter,
             &mut editor,
             Key::Character("a".into()),
             Some("a"),
-        );
+        ));
         assert!(editor.can_undo());
         assert!(adapter.set_read_only(true, &mut editor).changed);
         assert!(adapter.is_read_only());
@@ -1727,7 +1740,12 @@ mod tests {
         );
         assert!(adapter.set_read_only(false, &mut editor).changed);
         adapter.set_modifiers(ModifiersState::CONTROL);
-        key(&mut adapter, &mut editor, Key::Character("z".into()), None);
+        discard(key(
+            &mut adapter,
+            &mut editor,
+            Key::Character("z".into()),
+            None,
+        ));
         assert_eq!(editor.document().plain_text(), "original");
         assert!(!editor.can_undo());
     }
@@ -1738,10 +1756,12 @@ mod tests {
         let mut adapter = focused(&mut editor).rich_clipboard(true);
         editor.select_all();
         let selection = editor.selection();
-        adapter.handle_ime(&Ime::Enabled, &mut editor).unwrap();
-        adapter
-            .handle_ime(&Ime::Preedit("candidate".to_owned(), None), &mut editor)
-            .unwrap();
+        discard(adapter.handle_ime(&Ime::Enabled, &mut editor).unwrap());
+        discard(
+            adapter
+                .handle_ime(&Ime::Preedit("candidate".to_owned(), None), &mut editor)
+                .unwrap(),
+        );
         assert!(adapter.set_read_only(true, &mut editor).changed);
         assert!(editor.composition().is_none());
         assert!(!adapter.ime_enabled());
@@ -1771,32 +1791,32 @@ mod tests {
     fn text_dead_keys_enter_and_altgr_are_inserted_once() {
         let mut editor = Editor::from_text("");
         let mut adapter = focused(&mut editor);
-        key(
+        discard(key(
             &mut adapter,
             &mut editor,
             Key::Character("e".into()),
             Some("´e"),
-        );
-        key(
+        ));
+        discard(key(
             &mut adapter,
             &mut editor,
             Key::Named(NamedKey::Enter),
             Some("\r"),
-        );
-        key(
+        ));
+        discard(key(
             &mut adapter,
             &mut editor,
             Key::Character("@".into()),
             Some("@"),
-        );
+        ));
         assert_eq!(editor.document().plain_text(), "´e\n@");
         adapter.set_modifiers(ModifiersState::CONTROL | ModifiersState::ALT);
-        key(
+        discard(key(
             &mut adapter,
             &mut editor,
             Key::Character("€".into()),
             Some("€"),
-        );
+        ));
         let expected = if CTRL_ALT_IS_ALTGR {
             "´e\n@€"
         } else {
@@ -1837,7 +1857,7 @@ mod tests {
         assert_eq!(editor.document().plain_text(), "");
         assert!(editor.undo());
         assert_eq!(editor.document().to_bytes(), rich.to_bytes());
-        adapter.set_focused(false, &mut editor);
+        discard(adapter.set_focused(false, &mut editor));
         assert!(!adapter.paste_fragment(&mut editor, &rich).unwrap().handled);
     }
 
@@ -1849,23 +1869,23 @@ mod tests {
             .unwrap();
         let mut adapter = focused(&mut editor);
         adapter.set_modifiers(ModifiersState::CONTROL);
-        key(
+        discard(key(
             &mut adapter,
             &mut editor,
             Key::Named(NamedKey::Backspace),
             None,
-        );
+        ));
         assert_eq!(editor.document().plain_text(), "one ");
         assert!(editor.undo());
         editor
             .set_selection(Selection::caret(Position::default()))
             .unwrap();
-        key(
+        discard(key(
             &mut adapter,
             &mut editor,
             Key::Named(NamedKey::Delete),
             None,
-        );
+        ));
         assert_eq!(editor.document().plain_text(), " café");
         editor
             .set_paragraph_kind(ParagraphKind::Bullet { indent: 0 })
@@ -1877,8 +1897,18 @@ mod tests {
             ParagraphKind::Bullet { indent: 1 }
         );
         adapter.set_modifiers(ModifiersState::SHIFT);
-        key(&mut adapter, &mut editor, Key::Named(NamedKey::Tab), None);
-        key(&mut adapter, &mut editor, Key::Named(NamedKey::Tab), None);
+        discard(key(
+            &mut adapter,
+            &mut editor,
+            Key::Named(NamedKey::Tab),
+            None,
+        ));
+        discard(key(
+            &mut adapter,
+            &mut editor,
+            Key::Named(NamedKey::Tab),
+            None,
+        ));
         assert_eq!(
             editor.document().paragraph(0).unwrap().kind(),
             ParagraphKind::Body
@@ -1943,19 +1973,19 @@ mod tests {
         assert_eq!(editor.document().plain_text(), "original");
         assert!(!editor.can_undo());
 
-        key(
+        discard(key(
             &mut adapter,
             &mut editor,
             Key::Character("a".into()),
             Some("a"),
-        );
-        adapter.paste(&mut editor, "").unwrap();
-        key(
+        ));
+        discard(adapter.paste(&mut editor, "").unwrap());
+        discard(key(
             &mut adapter,
             &mut editor,
             Key::Character("b".into()),
             Some("b"),
-        );
+        ));
         assert_eq!(editor.document().plain_text(), "aboriginal");
         assert!(editor.undo());
         assert_eq!(editor.document().plain_text(), "original");
@@ -1978,12 +2008,12 @@ mod tests {
         let mut editor = Editor::from_text("hello");
         let mut adapter = focused(&mut editor);
         adapter.set_modifiers(ModifiersState::CONTROL);
-        key(
+        discard(key(
             &mut adapter,
             &mut editor,
             Key::Character("a".into()),
             Some("a"),
-        );
+        ));
         let cut = key(&mut adapter, &mut editor, Key::Character("x".into()), None);
         assert_eq!(cut.clipboard, Some(ClipboardEvent::Cut("hello".into())));
         assert_eq!(editor.document().plain_text(), "");
@@ -1991,7 +2021,7 @@ mod tests {
         assert_eq!(editor.document().plain_text(), "hello");
         let paste = key(&mut adapter, &mut editor, Key::Character("v".into()), None);
         assert_eq!(paste.clipboard, Some(ClipboardEvent::PasteRequest));
-        adapter.paste(&mut editor, "one\r\ntwo\u{0}").unwrap();
+        discard(adapter.paste(&mut editor, "one\r\ntwo\u{0}").unwrap());
         assert_eq!(editor.document().plain_text(), "one\ntwo");
     }
 
@@ -2002,23 +2032,29 @@ mod tests {
             .set_selection(Selection::new(Position::new(0, 0), Position::new(0, 1)))
             .unwrap();
         let mut adapter = focused(&mut editor);
-        adapter.handle_ime(&Ime::Enabled, &mut editor).unwrap();
-        adapter
-            .handle_ime(&Ime::Preedit("え".into(), Some((3, 3))), &mut editor)
-            .unwrap();
-        key(
+        discard(adapter.handle_ime(&Ime::Enabled, &mut editor).unwrap());
+        discard(
+            adapter
+                .handle_ime(&Ime::Preedit("え".into(), Some((3, 3))), &mut editor)
+                .unwrap(),
+        );
+        discard(key(
             &mut adapter,
             &mut editor,
             Key::Character("e".into()),
             Some("e"),
-        );
+        ));
         assert_eq!(editor.document().plain_text(), "ab");
-        adapter
-            .handle_ime(&Ime::Preedit(String::new(), None), &mut editor)
-            .unwrap();
-        adapter
-            .handle_ime(&Ime::Commit("é".into()), &mut editor)
-            .unwrap();
+        discard(
+            adapter
+                .handle_ime(&Ime::Preedit(String::new(), None), &mut editor)
+                .unwrap(),
+        );
+        discard(
+            adapter
+                .handle_ime(&Ime::Commit("é".into()), &mut editor)
+                .unwrap(),
+        );
         assert_eq!(editor.document().plain_text(), "éb");
         assert!(editor.undo());
         assert_eq!(editor.document().plain_text(), "ab");
@@ -2141,12 +2177,16 @@ mod tests {
                 let selection = editor.selection();
                 let mut adapter = focused(&mut editor).host_vertical_navigation(host_vertical);
                 adapter.plan_ime(&editor, false, area(1.0));
-                adapter
-                    .handle_ime(&Ime::Preedit("candidate".into(), None), &mut editor)
-                    .unwrap();
-                adapter
-                    .handle_ime(&Ime::Preedit(String::new(), None), &mut editor)
-                    .unwrap();
+                discard(
+                    adapter
+                        .handle_ime(&Ime::Preedit("candidate".into(), None), &mut editor)
+                        .unwrap(),
+                );
+                discard(
+                    adapter
+                        .handle_ime(&Ime::Preedit(String::new(), None), &mut editor)
+                        .unwrap(),
+                );
                 adapter.set_modifiers(modifiers);
                 let outcome = key(&mut adapter, &mut editor, logical.clone(), text);
                 assert_eq!(outcome.handled, handled, "{logical:?}");
@@ -2189,12 +2229,16 @@ mod tests {
                     let revision = editor.document().revision();
                     let mut adapter = focused(&mut editor).rich_clipboard(rich_clipboard);
                     adapter.plan_ime(&editor, false, area(1.0));
-                    adapter
-                        .handle_ime(&Ime::Preedit("候".into(), None), &mut editor)
-                        .unwrap();
-                    adapter
-                        .handle_ime(&Ime::Preedit(String::new(), None), &mut editor)
-                        .unwrap();
+                    discard(
+                        adapter
+                            .handle_ime(&Ime::Preedit("候".into(), None), &mut editor)
+                            .unwrap(),
+                    );
+                    discard(
+                        adapter
+                            .handle_ime(&Ime::Preedit(String::new(), None), &mut editor)
+                            .unwrap(),
+                    );
                     let composition = editor.composition().cloned();
                     adapter.set_modifiers(modifiers);
                     let outcome = key(&mut adapter, &mut editor, logical.clone(), None);
@@ -2268,12 +2312,16 @@ mod tests {
                 .unwrap();
             let mut adapter = focused(&mut editor);
             adapter.plan_ime(&editor, false, area(1.0));
-            adapter
-                .handle_ime(&Ime::Preedit("candidate".into(), None), &mut editor)
-                .unwrap();
-            adapter
-                .handle_ime(&Ime::Preedit(String::new(), None), &mut editor)
-                .unwrap();
+            discard(
+                adapter
+                    .handle_ime(&Ime::Preedit("candidate".into(), None), &mut editor)
+                    .unwrap(),
+            );
+            discard(
+                adapter
+                    .handle_ime(&Ime::Preedit(String::new(), None), &mut editor)
+                    .unwrap(),
+            );
             adapter.set_modifiers(modifiers);
             let outcome = key(&mut adapter, &mut editor, logical.clone(), text);
             assert!(outcome.handled && outcome.changed, "{logical:?}");
@@ -2304,12 +2352,16 @@ mod tests {
             Err(Error::InvalidCompositionSelection)
         );
         assert!(editor.composition().is_none());
-        adapter
-            .handle_ime(&Ime::Preedit("候".into(), None), &mut editor)
-            .unwrap();
-        adapter
-            .handle_window_event(&WindowEvent::Focused(false), &mut editor)
-            .unwrap();
+        discard(
+            adapter
+                .handle_ime(&Ime::Preedit("候".into(), None), &mut editor)
+                .unwrap(),
+        );
+        discard(
+            adapter
+                .handle_window_event(&WindowEvent::Focused(false), &mut editor)
+                .unwrap(),
+        );
         assert!(editor.composition().is_none());
         assert!(!adapter.is_focused());
         assert!(
@@ -2331,19 +2383,23 @@ mod tests {
             .set_selection(Selection::new(Position::new(0, 0), Position::new(0, 1)))
             .unwrap();
         let mut adapter = focused(&mut editor);
-        adapter.handle_ime(&Ime::Enabled, &mut editor).unwrap();
-        adapter
-            .handle_ime(&Ime::Preedit("候".into(), None), &mut editor)
-            .unwrap();
-        adapter
-            .handle_ime(&Ime::Preedit(String::new(), None), &mut editor)
-            .unwrap();
-        key(
+        discard(adapter.handle_ime(&Ime::Enabled, &mut editor).unwrap());
+        discard(
+            adapter
+                .handle_ime(&Ime::Preedit("候".into(), None), &mut editor)
+                .unwrap(),
+        );
+        discard(
+            adapter
+                .handle_ime(&Ime::Preedit(String::new(), None), &mut editor)
+                .unwrap(),
+        );
+        discard(key(
             &mut adapter,
             &mut editor,
             Key::Character("c".into()),
             Some("c"),
-        );
+        ));
         assert_eq!(editor.document().plain_text(), "cb");
         assert!(editor.composition().is_none());
         assert!(adapter.ime_enabled());
@@ -2375,12 +2431,16 @@ mod tests {
         editor.select_all();
         let selection = editor.selection();
         let mut adapter = focused(&mut editor);
-        adapter
-            .handle_ime(&Ime::Preedit("candidate".into(), None), &mut editor)
-            .unwrap();
-        adapter
-            .handle_ime(&Ime::Preedit(String::new(), None), &mut editor)
-            .unwrap();
+        discard(
+            adapter
+                .handle_ime(&Ime::Preedit("candidate".into(), None), &mut editor)
+                .unwrap(),
+        );
+        discard(
+            adapter
+                .handle_ime(&Ime::Preedit(String::new(), None), &mut editor)
+                .unwrap(),
+        );
         let outcome = adapter
             .handle_ime(&Ime::Commit(String::new()), &mut editor)
             .unwrap();
@@ -2454,7 +2514,7 @@ mod tests {
     fn focused_window_input_corrects_a_spurious_startup_blur() {
         let mut editor = Editor::default();
         let mut adapter = WinitAdapter::new().command_modifier(CommandModifier::Super);
-        adapter.set_focused(true, &mut editor);
+        discard(adapter.set_focused(true, &mut editor));
         let blur = adapter
             .handle_window_event(&WindowEvent::Focused(false), &mut editor)
             .unwrap();
@@ -2470,9 +2530,11 @@ mod tests {
         assert!(typed.handled && typed.changed);
         assert_eq!(editor.document().plain_text(), "a");
 
-        adapter
-            .handle_window_event(&WindowEvent::Focused(false), &mut editor)
-            .unwrap();
+        discard(
+            adapter
+                .handle_window_event(&WindowEvent::Focused(false), &mut editor)
+                .unwrap(),
+        );
         assert_eq!(
             adapter.plan_ime(&editor, false, area(1.0)).allowed,
             Some(true)
@@ -2482,12 +2544,14 @@ mod tests {
         assert!(adapter.is_focused());
         assert_eq!(requests.allowed, Some(true));
 
-        adapter.set_focused(false, &mut editor);
-        adapter
-            .handle_window_event(&WindowEvent::Focused(false), &mut editor)
-            .unwrap();
+        discard(adapter.set_focused(false, &mut editor));
+        discard(
+            adapter
+                .handle_window_event(&WindowEvent::Focused(false), &mut editor)
+                .unwrap(),
+        );
         assert!(!adapter.observe_window_focus());
-        adapter.set_focused(true, &mut editor);
+        discard(adapter.set_focused(true, &mut editor));
         assert!(adapter.is_focused());
     }
 
@@ -2497,8 +2561,8 @@ mod tests {
             for read_only in [false, true] {
                 let mut editor = Editor::default();
                 let mut adapter = WinitAdapter::new().command_modifier(command_modifier);
-                adapter.set_focused(true, &mut editor);
-                adapter.set_read_only(read_only, &mut editor);
+                discard(adapter.set_focused(true, &mut editor));
+                discard(adapter.set_read_only(read_only, &mut editor));
                 for (logical, physical) in [("t", KeyCode::KeyT), ("1", KeyCode::Digit1)] {
                     let text = (!CTRL_ALT_IS_ALTGR).then_some(logical);
                     let outcome = chord(
@@ -2541,33 +2605,61 @@ mod tests {
         editor
             .set_selection(Selection::caret(Position::default()))
             .unwrap();
-        chord(&mut adapter, &mut editor, control, "ф", KeyCode::KeyA, None);
+        discard(chord(
+            &mut adapter,
+            &mut editor,
+            control,
+            "ф",
+            KeyCode::KeyA,
+            None,
+        ));
         assert_eq!(editor.selected_text(), "text");
-        chord(&mut adapter, &mut editor, control, "и", KeyCode::KeyB, None);
+        discard(chord(
+            &mut adapter,
+            &mut editor,
+            control,
+            "и",
+            KeyCode::KeyB,
+            None,
+        ));
         assert_eq!(editor.selection_style().bold, Some(true));
 
         let kind = |editor: &Editor| editor.document().paragraph(0).unwrap().kind();
-        chord(
+        discard(chord(
             &mut adapter,
             &mut editor,
             control,
             "&",
             KeyCode::Digit1,
             None,
-        );
+        ));
         assert_eq!(kind(&editor), ParagraphKind::Heading { level: 1 });
-        chord(
+        discard(chord(
             &mut adapter,
             &mut editor,
             control,
             "é",
             KeyCode::Digit2,
             None,
-        );
+        ));
         assert_eq!(kind(&editor), ParagraphKind::Heading { level: 2 });
-        chord(&mut adapter, &mut editor, shift, "8", KeyCode::Digit8, None);
+        discard(chord(
+            &mut adapter,
+            &mut editor,
+            shift,
+            "8",
+            KeyCode::Digit8,
+            None,
+        ));
         assert_eq!(kind(&editor), ParagraphKind::Bullet { indent: 0 });
-        chord(&mut adapter, &mut editor, shift, "/", KeyCode::Digit7, None);
+        discard(chord(
+            &mut adapter,
+            &mut editor,
+            shift,
+            "/",
+            KeyCode::Digit7,
+            None,
+        ));
         assert_eq!(
             kind(&editor),
             ParagraphKind::Ordered {
@@ -2575,31 +2667,38 @@ mod tests {
                 start: Some(1)
             }
         );
-        chord(&mut adapter, &mut editor, shift, "(", KeyCode::Digit8, None);
+        discard(chord(
+            &mut adapter,
+            &mut editor,
+            shift,
+            "(",
+            KeyCode::Digit8,
+            None,
+        ));
         assert_eq!(kind(&editor), ParagraphKind::Bullet { indent: 0 });
-        chord(
+        discard(chord(
             &mut adapter,
             &mut editor,
             control,
             "ъ",
             KeyCode::BracketRight,
             None,
-        );
+        ));
         assert_eq!(kind(&editor), ParagraphKind::Bullet { indent: 1 });
-        chord(
+        discard(chord(
             &mut adapter,
             &mut editor,
             control,
             "х",
             KeyCode::BracketLeft,
             None,
-        );
+        ));
         assert_eq!(kind(&editor), ParagraphKind::Bullet { indent: 0 });
         let undo = chord(&mut adapter, &mut editor, control, "я", KeyCode::KeyZ, None);
         assert!(undo.handled && undo.changed);
         assert_eq!(kind(&editor), ParagraphKind::Bullet { indent: 1 });
 
-        adapter.set_read_only(true, &mut editor);
+        discard(adapter.set_read_only(true, &mut editor));
         let paste = chord(&mut adapter, &mut editor, control, "м", KeyCode::KeyV, None);
         assert!(paste.handled && !paste.changed);
         assert_eq!(paste.clipboard, None);
@@ -2703,7 +2802,7 @@ mod tests {
             let mut editor = Editor::from_text("text");
             editor.select_all();
             let mut adapter = focused(&mut editor);
-            adapter.set_read_only(read_only, &mut editor);
+            discard(adapter.set_read_only(read_only, &mut editor));
             let revision = editor.document().revision();
             let shift = ModifiersState::CONTROL | ModifiersState::SHIFT;
             for (logical, physical) in [
@@ -2736,7 +2835,7 @@ mod tests {
             let shift = command | ModifiersState::SHIFT;
             let mut editor = Editor::from_text("one\ntwo");
             let mut adapter = WinitAdapter::new().command_modifier(command_modifier);
-            adapter.set_focused(true, &mut editor);
+            discard(adapter.set_focused(true, &mut editor));
             let select = chord(
                 &mut adapter,
                 &mut editor,
@@ -2822,40 +2921,40 @@ mod tests {
             );
             assert_eq!(cut.clipboard, Some(ClipboardEvent::Cut("one\ntwo".into())));
             assert_eq!(editor.document().plain_text(), "");
-            chord(
+            discard(chord(
                 &mut adapter,
                 &mut editor,
                 command,
                 "z",
                 KeyCode::KeyZ,
                 Some("z"),
-            );
+            ));
             assert_eq!(editor.document().plain_text(), "one\ntwo");
-            chord(
+            discard(chord(
                 &mut adapter,
                 &mut editor,
                 shift,
                 "Z",
                 KeyCode::KeyZ,
                 Some("Z"),
-            );
+            ));
             assert_eq!(editor.document().plain_text(), "");
-            chord(
+            discard(chord(
                 &mut adapter,
                 &mut editor,
                 command,
                 "z",
                 KeyCode::KeyZ,
                 Some("z"),
-            );
-            chord(
+            ));
+            discard(chord(
                 &mut adapter,
                 &mut editor,
                 command,
                 "y",
                 KeyCode::KeyY,
                 Some("y"),
-            );
+            ));
             assert_eq!(editor.document().plain_text(), "");
             let paste = chord(
                 &mut adapter,
@@ -2907,7 +3006,7 @@ mod tests {
                     let mut editor = Editor::from_text(text);
                     editor.set_selection(Selection::caret(start)).unwrap();
                     let mut adapter = WinitAdapter::new().command_modifier(command_modifier);
-                    adapter.set_focused(true, &mut editor);
+                    discard(adapter.set_focused(true, &mut editor));
                     adapter.set_modifiers(if extend {
                         modifiers | ModifiersState::SHIFT
                     } else {
@@ -2941,7 +3040,7 @@ mod tests {
                 let mut editor = Editor::from_text(text);
                 editor.set_selection(Selection::caret(start)).unwrap();
                 let mut adapter = WinitAdapter::new().command_modifier(CommandModifier::Super);
-                adapter.set_focused(true, &mut editor);
+                discard(adapter.set_focused(true, &mut editor));
                 adapter.set_modifiers(if extend {
                     ModifiersState::CONTROL | ModifiersState::SHIFT
                 } else {
@@ -2976,7 +3075,7 @@ mod tests {
             let mut editor = Editor::from_text(text);
             editor.set_selection(caret).unwrap();
             let mut adapter = WinitAdapter::new().command_modifier(CommandModifier::Super);
-            adapter.set_focused(true, &mut editor);
+            discard(adapter.set_focused(true, &mut editor));
             adapter.set_modifiers(ModifiersState::CONTROL);
             let outcome = key(&mut adapter, &mut editor, logical.clone(), None);
             assert!(outcome.handled && outcome.changed, "{logical:?}");
@@ -2984,10 +3083,10 @@ mod tests {
             assert!(editor.undo(), "{logical:?}");
             assert_eq!(editor.document().plain_text(), text);
             assert_eq!(editor.selection(), caret);
-            adapter.set_read_only(true, &mut editor);
+            discard(adapter.set_read_only(true, &mut editor));
             let outcome = key(&mut adapter, &mut editor, logical.clone(), None);
             assert!(outcome.handled && !outcome.changed, "{logical:?}");
-            adapter.set_read_only(false, &mut editor);
+            discard(adapter.set_read_only(false, &mut editor));
             editor.update_composition("候", None).unwrap();
             let outcome = key(&mut adapter, &mut editor, logical.clone(), None);
             assert!(outcome.handled && !outcome.changed, "{logical:?}");
@@ -3028,7 +3127,7 @@ mod tests {
                 let mut adapter = WinitAdapter::new()
                     .command_modifier(CommandModifier::Super)
                     .host_vertical_navigation(true);
-                adapter.set_focused(true, &mut editor);
+                discard(adapter.set_focused(true, &mut editor));
                 adapter.set_modifiers(if extend {
                     ModifiersState::ALT | ModifiersState::SHIFT
                 } else {
@@ -3057,18 +3156,18 @@ mod tests {
                 let mut editor = Editor::from_text(text);
                 editor.set_selection(Selection::caret(start)).unwrap();
                 let mut adapter = WinitAdapter::new().command_modifier(CommandModifier::Super);
-                adapter.set_focused(true, &mut editor);
+                discard(adapter.set_focused(true, &mut editor));
                 adapter.set_modifiers(if extend {
                     modifiers | ModifiersState::SHIFT
                 } else {
                     modifiers
                 });
-                key(
+                discard(key(
                     &mut adapter,
                     &mut editor,
                     Key::Named(NamedKey::ArrowLeft),
                     None,
-                );
+                ));
                 assert_eq!(
                     editor.selection(),
                     Selection::new(if extend { start } else { line_start }, line_start)
@@ -3076,26 +3175,26 @@ mod tests {
                 editor
                     .set_selection(Selection::caret(Position::new(0, 2)))
                     .unwrap();
-                key(
+                discard(key(
                     &mut adapter,
                     &mut editor,
                     Key::Named(NamedKey::ArrowRight),
                     None,
-                );
+                ));
                 assert_eq!(editor.selection().focus, Position::new(0, "keep".len()));
             }
         }
         let mut editor = Editor::from_text(text);
         editor.set_selection(Selection::caret(start)).unwrap();
         let mut adapter = WinitAdapter::new().command_modifier(CommandModifier::Super);
-        adapter.set_focused(true, &mut editor);
+        discard(adapter.set_focused(true, &mut editor));
         adapter.set_modifiers(ModifiersState::SUPER);
-        key(
+        discard(key(
             &mut adapter,
             &mut editor,
             Key::Named(NamedKey::Backspace),
             None,
-        );
+        ));
         assert_eq!(
             editor.document().paragraph(0).unwrap().text(),
             "keep\u{2028}👩🏽\u{200d}💻 tail"
@@ -3114,7 +3213,7 @@ mod tests {
             let mut adapter = WinitAdapter::new()
                 .command_modifier(CommandModifier::Control)
                 .host_vertical_navigation(host_vertical);
-            adapter.set_focused(true, &mut editor);
+            discard(adapter.set_focused(true, &mut editor));
             for modifiers in [ModifiersState::empty(), ModifiersState::SHIFT] {
                 adapter.set_modifiers(modifiers);
                 for page in [NamedKey::PageDown, NamedKey::PageUp] {
@@ -3154,10 +3253,10 @@ mod tests {
     fn widget_refocus_keeps_held_modifiers_and_window_blur_clears_them() {
         let mut editor = Editor::from_text("doc");
         let mut adapter = WinitAdapter::new().command_modifier(CommandModifier::Super);
-        adapter.set_focused(true, &mut editor);
+        discard(adapter.set_focused(true, &mut editor));
         adapter.set_modifiers(ModifiersState::SUPER);
-        adapter.set_focused(false, &mut editor);
-        adapter.set_focused(true, &mut editor);
+        discard(adapter.set_focused(false, &mut editor));
+        discard(adapter.set_focused(true, &mut editor));
         let paste = key(
             &mut adapter,
             &mut editor,
@@ -3166,9 +3265,11 @@ mod tests {
         );
         assert_eq!(paste.clipboard, Some(ClipboardEvent::PasteRequest));
         assert_eq!(editor.document().plain_text(), "doc");
-        adapter
-            .handle_window_event(&WindowEvent::Focused(false), &mut editor)
-            .unwrap();
+        discard(
+            adapter
+                .handle_window_event(&WindowEvent::Focused(false), &mut editor)
+                .unwrap(),
+        );
         assert_eq!(adapter.modifiers(), ModifiersState::empty());
     }
 
@@ -3186,17 +3287,21 @@ mod tests {
             let replacement = Selection::new(Position::new(0, 0), Position::new(0, 1));
             editor.set_selection(replacement).unwrap();
             let mut adapter = focused(&mut editor);
-            adapter
-                .handle_ime(&Ime::Preedit("n".into(), Some((1, 1))), &mut editor)
-                .unwrap();
+            discard(
+                adapter
+                    .handle_ime(&Ime::Preedit("n".into(), Some((1, 1))), &mut editor)
+                    .unwrap(),
+            );
             let blocked = paste(&mut adapter, &mut editor).unwrap();
             assert!(blocked.handled && !blocked.changed, "rich: {rich}");
             assert_eq!(editor.composition().unwrap().text, "n");
             assert_eq!(editor.document().plain_text(), "ab");
 
-            adapter
-                .handle_ime(&Ime::Preedit(String::new(), None), &mut editor)
-                .unwrap();
+            discard(
+                adapter
+                    .handle_ime(&Ime::Preedit(String::new(), None), &mut editor)
+                    .unwrap(),
+            );
             let pasted = paste(&mut adapter, &mut editor).unwrap();
             assert!(pasted.handled && pasted.changed, "rich: {rich}");
             assert!(editor.composition().is_none(), "rich: {rich}");
@@ -3247,9 +3352,11 @@ mod tests {
         let mut editor = Editor::from_text("ab");
         editor.set_selection(replacement).unwrap();
         let mut adapter = focused(&mut editor);
-        adapter
-            .handle_ime(&Ime::Preedit("x".into(), None), &mut editor)
-            .unwrap();
+        discard(
+            adapter
+                .handle_ime(&Ime::Preedit("x".into(), None), &mut editor)
+                .unwrap(),
+        );
         let outcome = adapter
             .handle_ime(&Ime::Commit("\u{8}\u{16}".into()), &mut editor)
             .unwrap();
@@ -3259,9 +3366,11 @@ mod tests {
         assert_eq!(editor.selection(), replacement);
         assert!(!editor.can_undo());
 
-        adapter
-            .handle_ime(&Ime::Commit("a\u{8}b\nc".into()), &mut editor)
-            .unwrap();
+        discard(
+            adapter
+                .handle_ime(&Ime::Commit("a\u{8}b\nc".into()), &mut editor)
+                .unwrap(),
+        );
         assert_eq!(editor.document().plain_text(), "ab\ncb");
     }
 
@@ -3280,7 +3389,7 @@ mod tests {
         };
         let none = ImeRequests::default();
         assert_eq!(adapter.plan_ime(&editor, false, area(1.0)), none);
-        adapter.set_focused(true, &mut editor);
+        discard(adapter.set_focused(true, &mut editor));
         assert_eq!(
             adapter.plan_ime(&editor, false, area(1.0)),
             allow(area(1.0))
@@ -3294,47 +3403,51 @@ mod tests {
                 ..ImeRequests::default()
             }
         );
-        adapter.handle_ime(&Ime::Disabled, &mut editor).unwrap();
+        discard(adapter.handle_ime(&Ime::Disabled, &mut editor).unwrap());
         assert_eq!(
             adapter.plan_ime(&editor, false, area(2.0)),
             allow(area(2.0))
         );
 
-        adapter.set_focused(false, &mut editor);
+        discard(adapter.set_focused(false, &mut editor));
         assert_eq!(adapter.plan_ime(&editor, false, area(2.0)), release);
         assert_eq!(adapter.plan_ime(&editor, false, area(2.0)), none);
-        adapter.set_focused(true, &mut editor);
+        discard(adapter.set_focused(true, &mut editor));
         assert_eq!(
             adapter.plan_ime(&editor, false, area(2.0)),
             allow(area(2.0))
         );
-        adapter.set_focused(false, &mut editor);
-        adapter.set_focused(true, &mut editor);
+        discard(adapter.set_focused(false, &mut editor));
+        discard(adapter.set_focused(true, &mut editor));
         assert_eq!(
             adapter.plan_ime(&editor, false, area(2.0)),
             allow(area(2.0))
         );
 
-        adapter.set_read_only(true, &mut editor);
+        discard(adapter.set_read_only(true, &mut editor));
         assert_eq!(adapter.plan_ime(&editor, false, area(2.0)), release);
-        adapter.set_read_only(false, &mut editor);
+        discard(adapter.set_read_only(false, &mut editor));
         assert_eq!(
             adapter.plan_ime(&editor, false, area(2.0)),
             allow(area(2.0))
         );
-        adapter
-            .handle_window_event(&WindowEvent::Focused(false), &mut editor)
-            .unwrap();
+        discard(
+            adapter
+                .handle_window_event(&WindowEvent::Focused(false), &mut editor)
+                .unwrap(),
+        );
         assert_eq!(adapter.plan_ime(&editor, false, area(2.0)), none);
-        adapter
-            .handle_window_event(&WindowEvent::Focused(true), &mut editor)
-            .unwrap();
+        discard(
+            adapter
+                .handle_window_event(&WindowEvent::Focused(true), &mut editor)
+                .unwrap(),
+        );
         assert_eq!(
             adapter.plan_ime(&editor, false, area(2.0)),
             allow(area(2.0))
         );
 
-        adapter.handle_ime(&Ime::Enabled, &mut editor).unwrap();
+        discard(adapter.handle_ime(&Ime::Enabled, &mut editor).unwrap());
         assert_eq!(
             adapter.plan_ime(&editor, false, area(2.0)),
             ImeRequests {
@@ -3350,12 +3463,16 @@ mod tests {
         let mut editor = Editor::from_text("ab");
         let mut adapter = focused(&mut editor);
         adapter.plan_ime(&editor, false, area(1.0));
-        adapter
-            .handle_ime(&Ime::Preedit("に".into(), Some((3, 3))), &mut editor)
-            .unwrap();
-        adapter
-            .handle_window_event(&WindowEvent::Focused(false), &mut editor)
-            .unwrap();
+        discard(
+            adapter
+                .handle_ime(&Ime::Preedit("に".into(), Some((3, 3))), &mut editor)
+                .unwrap(),
+        );
+        discard(
+            adapter
+                .handle_window_event(&WindowEvent::Focused(false), &mut editor)
+                .unwrap(),
+        );
         assert!(editor.composition().is_none());
         assert_eq!(editor.document().plain_text(), "ab");
         assert_eq!(
@@ -3383,9 +3500,11 @@ mod tests {
             let mut editor = Editor::from_text("abc");
             let mut adapter = focused(&mut editor);
             adapter.plan_ime(&editor, false, area(1.0));
-            adapter
-                .handle_ime(&Ime::Preedit("ni".into(), Some((2, 2))), &mut editor)
-                .unwrap();
+            discard(
+                adapter
+                    .handle_ime(&Ime::Preedit("ni".into(), Some((2, 2))), &mut editor)
+                    .unwrap(),
+            );
             if host_click {
                 editor
                     .set_selection(Selection::caret(Position::new(0, 3)))
@@ -3416,9 +3535,11 @@ mod tests {
                 adapter.plan_ime(&editor, false, area(1.0)),
                 ImeRequests::default()
             );
-            adapter
-                .handle_ime(&Ime::Preedit("k".into(), None), &mut editor)
-                .unwrap();
+            discard(
+                adapter
+                    .handle_ime(&Ime::Preedit("k".into(), None), &mut editor)
+                    .unwrap(),
+            );
             assert_eq!(editor.composition().unwrap().text, "k");
             assert_eq!(editor.document().plain_text(), "abc");
         }
@@ -3437,25 +3558,29 @@ mod tests {
                 let mut editor = Editor::from_text("abc");
                 let mut adapter = focused(&mut editor);
                 adapter.plan_ime(&editor, false, area(1.0));
-                adapter
-                    .handle_ime(&Ime::Preedit("ni".into(), None), &mut editor)
-                    .unwrap();
-                if clear_before_cancel {
+                discard(
                     adapter
-                        .handle_ime(&Ime::Preedit(String::new(), None), &mut editor)
-                        .unwrap();
+                        .handle_ime(&Ime::Preedit("ni".into(), None), &mut editor)
+                        .unwrap(),
+                );
+                if clear_before_cancel {
+                    discard(
+                        adapter
+                            .handle_ime(&Ime::Preedit(String::new(), None), &mut editor)
+                            .unwrap(),
+                    );
                 }
                 if host_click {
                     editor
                         .set_selection(Selection::caret(editor.document().end()))
                         .unwrap();
                 } else {
-                    key(
+                    discard(key(
                         &mut adapter,
                         &mut editor,
                         Key::Named(NamedKey::Escape),
                         None,
-                    );
+                    ));
                 }
                 let selection = editor.selection();
                 if clear_after_cancel {
@@ -3476,9 +3601,11 @@ mod tests {
                     "{case}"
                 );
 
-                adapter
-                    .handle_ime(&Ime::Preedit("ka".into(), None), &mut editor)
-                    .unwrap();
+                discard(
+                    adapter
+                        .handle_ime(&Ime::Preedit("ka".into(), None), &mut editor)
+                        .unwrap(),
+                );
                 assert_eq!(editor.composition().unwrap().text, "ka");
                 assert!(
                     adapter
@@ -3508,9 +3635,11 @@ mod tests {
                 .unwrap();
             let mut adapter = focused(&mut editor);
             adapter.plan_ime(&editor, false, area(1.0));
-            adapter
-                .handle_ime(&Ime::Preedit("ni".into(), Some((2, 2))), &mut editor)
-                .unwrap();
+            discard(
+                adapter
+                    .handle_ime(&Ime::Preedit("ni".into(), Some((2, 2))), &mut editor)
+                    .unwrap(),
+            );
             assert!(
                 adapter.set_read_only(true, &mut editor).changed,
                 "{event:?}"
@@ -3520,7 +3649,7 @@ mod tests {
                 let outcome = adapter.handle_ime(event, &mut editor).unwrap();
                 assert!(outcome.handled && !outcome.changed, "{event:?}");
             }
-            adapter.set_read_only(false, &mut editor);
+            discard(adapter.set_read_only(false, &mut editor));
 
             let commit = adapter
                 .handle_ime(&Ime::Commit("你".into()), &mut editor)
@@ -3543,13 +3672,15 @@ mod tests {
             .unwrap();
         let mut adapter = focused(&mut editor);
         adapter.plan_ime(&editor, false, area(1.0));
-        adapter
-            .handle_ime(&Ime::Preedit("ni".into(), Some((2, 2))), &mut editor)
-            .unwrap();
+        discard(
+            adapter
+                .handle_ime(&Ime::Preedit("ni".into(), Some((2, 2))), &mut editor)
+                .unwrap(),
+        );
         assert!(adapter.set_read_only(true, &mut editor).changed);
         let disabled = adapter.handle_ime(&Ime::Disabled, &mut editor).unwrap();
         assert!(disabled.handled && !disabled.changed);
-        adapter.set_read_only(false, &mut editor);
+        discard(adapter.set_read_only(false, &mut editor));
 
         assert!(
             adapter
@@ -3557,9 +3688,11 @@ mod tests {
                 .unwrap()
                 .changed
         );
-        adapter
-            .handle_ime(&Ime::Preedit("a".into(), Some((1, 1))), &mut editor)
-            .unwrap();
+        discard(
+            adapter
+                .handle_ime(&Ime::Preedit("a".into(), Some((1, 1))), &mut editor)
+                .unwrap(),
+        );
         assert_eq!(editor.composition().unwrap().text, "a");
         let commit = adapter
             .handle_ime(&Ime::Commit("a".into()), &mut editor)
@@ -3583,9 +3716,11 @@ mod tests {
             editor.select_all();
             let mut adapter = focused(&mut editor);
             adapter.plan_ime(&editor, false, area(1.0));
-            adapter
-                .handle_ime(&Ime::Preedit("unfinished".into(), None), &mut editor)
-                .unwrap();
+            discard(
+                adapter
+                    .handle_ime(&Ime::Preedit("unfinished".into(), None), &mut editor)
+                    .unwrap(),
+            );
             let focus = |adapter: &mut WinitAdapter, editor: &mut Editor, focused: bool| {
                 if window_blur {
                     adapter
@@ -3595,14 +3730,14 @@ mod tests {
                     adapter.set_focused(focused, editor)
                 }
             };
-            focus(&mut adapter, &mut editor, false);
+            discard(focus(&mut adapter, &mut editor, false));
             assert!(editor.composition().is_none());
             for event in [Ime::Commit("stale".into()), Ime::Disabled] {
                 let outcome = adapter.handle_ime(&event, &mut editor).unwrap();
                 assert!(!outcome.handled && !outcome.changed);
             }
-            focus(&mut adapter, &mut editor, true);
-            adapter.handle_ime(&Ime::Enabled, &mut editor).unwrap();
+            discard(focus(&mut adapter, &mut editor, true));
+            discard(adapter.handle_ime(&Ime::Enabled, &mut editor).unwrap());
             let commit = adapter
                 .handle_ime(&Ime::Commit("新".into()), &mut editor)
                 .unwrap();
@@ -3632,11 +3767,11 @@ mod tests {
         let cut = press(&mut adapter, &mut editor, shift, NamedKey::Delete);
         assert_eq!(cut.clipboard, Some(ClipboardEvent::Cut("secret".into())));
         assert_eq!(editor.document().plain_text(), "");
-        press(&mut adapter, &mut editor, none, NamedKey::Undo);
+        discard(press(&mut adapter, &mut editor, none, NamedKey::Undo));
         assert_eq!(editor.document().plain_text(), "secret");
-        press(&mut adapter, &mut editor, none, NamedKey::Redo);
+        discard(press(&mut adapter, &mut editor, none, NamedKey::Redo));
         assert_eq!(editor.document().plain_text(), "");
-        press(&mut adapter, &mut editor, none, NamedKey::Undo);
+        discard(press(&mut adapter, &mut editor, none, NamedKey::Undo));
         for (modifiers, named, expected) in [
             (
                 control,
@@ -3656,9 +3791,9 @@ mod tests {
         }
         let cut = press(&mut adapter, &mut editor, none, NamedKey::Cut);
         assert_eq!(cut.clipboard, Some(ClipboardEvent::Cut("secret".into())));
-        press(&mut adapter, &mut editor, none, NamedKey::Undo);
+        discard(press(&mut adapter, &mut editor, none, NamedKey::Undo));
 
-        adapter.set_read_only(true, &mut editor);
+        discard(adapter.set_read_only(true, &mut editor));
         for (modifiers, named) in [(shift, NamedKey::Delete), (none, NamedKey::Cut)] {
             let copy = press(&mut adapter, &mut editor, modifiers, named);
             assert!(copy.handled && !copy.changed, "{modifiers:?} {named:?}");
@@ -3678,7 +3813,7 @@ mod tests {
             assert_eq!(outcome.clipboard, None);
         }
         assert_eq!(editor.document().plain_text(), "secret");
-        adapter.set_read_only(false, &mut editor);
+        discard(adapter.set_read_only(false, &mut editor));
 
         editor
             .set_selection(Selection::caret(Position::default()))
@@ -3690,7 +3825,7 @@ mod tests {
         let mut editor = Editor::from_text("secret");
         editor.select_all();
         let mut adapter = WinitAdapter::new().command_modifier(CommandModifier::Super);
-        adapter.set_focused(true, &mut editor);
+        discard(adapter.set_focused(true, &mut editor));
         let delete = press(&mut adapter, &mut editor, shift, NamedKey::Delete);
         assert_eq!(delete.clipboard, None);
         assert_eq!(editor.document().plain_text(), "");
@@ -3703,20 +3838,20 @@ mod tests {
         let mut editor = Editor::default();
         let mut adapter = focused(&mut editor);
         for text in ["a", "b", "c"] {
-            key(
+            discard(key(
                 &mut adapter,
                 &mut editor,
                 Key::Character(text.into()),
                 Some(text),
-            );
+            ));
         }
         adapter.set_modifiers(ModifiersState::SHIFT);
-        key(
+        discard(key(
             &mut adapter,
             &mut editor,
             Key::Named(NamedKey::ArrowLeft),
             None,
-        );
+        ));
         let cut = chord(
             &mut adapter,
             &mut editor,
@@ -3727,12 +3862,12 @@ mod tests {
         );
         assert_eq!(cut.clipboard, Some(ClipboardEvent::Cut("c".into())));
         adapter.set_modifiers(ModifiersState::empty());
-        key(
+        discard(key(
             &mut adapter,
             &mut editor,
             Key::Character("d".into()),
             Some("d"),
-        );
+        ));
         assert_eq!(editor.document().plain_text(), "abd");
         assert!(editor.undo());
         assert_eq!(editor.document().plain_text(), "ab");
@@ -3745,7 +3880,7 @@ mod tests {
         for read_only in [false, true] {
             let mut editor = Editor::from_text("text");
             let mut adapter = focused(&mut editor);
-            adapter.set_read_only(read_only, &mut editor);
+            discard(adapter.set_read_only(read_only, &mut editor));
             adapter.set_modifiers(ModifiersState::CONTROL);
             let submit = key(
                 &mut adapter,
@@ -3772,7 +3907,7 @@ mod tests {
         for read_only in [false, true] {
             let mut editor = Editor::from_text("text");
             let mut adapter = focused(&mut editor);
-            adapter.set_read_only(read_only, &mut editor);
+            discard(adapter.set_read_only(read_only, &mut editor));
             adapter.set_modifiers(ModifiersState::SHIFT);
             let outcome = key(
                 &mut adapter,
