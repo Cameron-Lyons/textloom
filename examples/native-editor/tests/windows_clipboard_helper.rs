@@ -101,16 +101,10 @@ fn repeated_copy_survives_helper_exit_while_host_window_does_not_pump() {
         for field in [plain.as_bytes(), html.as_bytes(), &rich] {
             write_field(&mut input, field);
         }
-        // Supply the old host handle deliberately. The helper must ignore it;
-        // otherwise the second EmptyClipboard waits on this blocked thread.
+        // The helper takes no host handle, so it never makes this blocked
+        // thread's window the owner that the next EmptyClipboard waits on.
         assert_eq!(
-            run_helper(
-                &[
-                    "--native-clipboard-copy".into(),
-                    (host.inner() as usize).to_string()
-                ],
-                input
-            ),
+            run_helper(&["--native-clipboard-copy".into()], input),
             b"READY\n",
             "copy {sequence}"
         );
