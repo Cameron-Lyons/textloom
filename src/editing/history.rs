@@ -241,30 +241,30 @@ impl History {
         self.group = Group::None;
     }
 
-    pub(super) fn undo(&mut self, document: &mut Document) -> Option<EditState> {
+    pub(super) fn replay(&mut self, document: &mut Document, step: Replay) -> Option<EditState> {
         if self.in_transaction() {
             return None;
         }
-        let entry = self.undo.pop_back()?;
-        for delta in entry.deltas.iter().rev() {
-            document.replay(delta, Replay::Undo);
+        match step {
+            Replay::Undo => {
+                let entry = self.undo.pop_back()?;
+                for delta in entry.deltas.iter().rev() {
+                    document.replay(delta, Replay::Undo);
+                }
+                let state = entry.before;
+                self.redo.push_back(entry);
+                Some(state)
+            }
+            Replay::Redo => {
+                let entry = self.redo.pop_back()?;
+                for delta in &entry.deltas {
+                    document.replay(delta, Replay::Redo);
+                }
+                let state = entry.after;
+                self.undo.push_back(entry);
+                Some(state)
+            }
         }
-        let state = entry.before;
-        self.redo.push_back(entry);
-        Some(state)
-    }
-
-    pub(super) fn redo(&mut self, document: &mut Document) -> Option<EditState> {
-        if self.in_transaction() {
-            return None;
-        }
-        let entry = self.redo.pop_back()?;
-        for delta in &entry.deltas {
-            document.replay(delta, Replay::Redo);
-        }
-        let state = entry.after;
-        self.undo.push_back(entry);
-        Some(state)
     }
 
     pub(super) fn record(

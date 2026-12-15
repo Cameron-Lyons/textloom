@@ -807,26 +807,26 @@ impl Document {
         range: Range<Position>,
         patch: StylePatch,
     ) -> Result<Delta, Error> {
-        self.validate_range(&range)?;
-        if range.is_empty() || patch == StylePatch::default() {
+        if patch == StylePatch::default() {
+            self.validate_range(&range)?;
             return Ok(Delta::empty(range.start.paragraph));
         }
-        let after: Vec<Arc<Paragraph>> = self
-            .slices(&range)
-            .map(|slice| {
-                slice
-                    .paragraph
-                    .with_style(slice.bytes, patch)
-                    .map_or_else(|| Arc::clone(slice.paragraph), Arc::new)
-            })
-            .collect();
-        Ok(self.change(range.start.paragraph..range.end.paragraph + 1, after))
+        self.update_runs(range, patch, None)
     }
 
     pub(crate) fn set_link(
         &mut self,
         range: Range<Position>,
         link: Option<&Link>,
+    ) -> Result<Delta, Error> {
+        self.update_runs(range, StylePatch::default(), Some(link))
+    }
+
+    fn update_runs(
+        &mut self,
+        range: Range<Position>,
+        patch: StylePatch,
+        link: Option<Option<&Link>>,
     ) -> Result<Delta, Error> {
         self.validate_range(&range)?;
         if range.is_empty() {
@@ -837,7 +837,7 @@ impl Document {
             .map(|slice| {
                 slice
                     .paragraph
-                    .with_link(slice.bytes, link)
+                    .with_runs(slice.bytes, patch, link)
                     .map_or_else(|| Arc::clone(slice.paragraph), Arc::new)
             })
             .collect();

@@ -254,10 +254,7 @@ impl Paragraph {
                 .partition_point(|offset| *offset <= byte)
                 .saturating_sub(1)]
         } else {
-            let mut byte = byte;
-            while !self.text.is_char_boundary(byte) {
-                byte -= 1;
-            }
+            let byte = self.text.floor_char_boundary(byte);
             local_grapheme_boundary(&self.text, byte, Direction::Backward).unwrap_or_else(|| {
                 let boundaries = self.grapheme_boundaries();
                 boundaries[boundaries
@@ -280,10 +277,7 @@ impl Paragraph {
                 .partition_point(|offset| *offset < byte)
                 .min(boundaries.len() - 1)]
         } else {
-            let mut byte = byte;
-            while !self.text.is_char_boundary(byte) {
-                byte += 1;
-            }
+            let byte = self.text.ceil_char_boundary(byte);
             local_grapheme_boundary(&self.text, byte, Direction::Forward).unwrap_or_else(|| {
                 let boundaries = self.grapheme_boundaries();
                 boundaries[boundaries
@@ -550,15 +544,7 @@ impl Paragraph {
         self.indices.clone()
     }
 
-    pub(super) fn with_style(&self, range: Range<usize>, patch: StylePatch) -> Option<Self> {
-        self.with_runs(range, patch, None)
-    }
-
-    pub(super) fn with_link(&self, range: Range<usize>, link: Option<&Link>) -> Option<Self> {
-        self.with_runs(range, StylePatch::default(), Some(link))
-    }
-
-    fn with_runs(
+    pub(super) fn with_runs(
         &self,
         range: Range<usize>,
         patch: StylePatch,
@@ -946,14 +932,8 @@ struct GraphemeContext<'text> {
 
 fn grapheme_context(text: &str, byte: usize) -> GraphemeContext<'_> {
     const CONTEXT_BYTES: usize = 64;
-    let mut start = byte.saturating_sub(CONTEXT_BYTES);
-    let mut end = byte.saturating_add(CONTEXT_BYTES).min(text.len());
-    while !text.is_char_boundary(start) {
-        start += 1;
-    }
-    while !text.is_char_boundary(end) {
-        end -= 1;
-    }
+    let start = text.ceil_char_boundary(byte.saturating_sub(CONTEXT_BYTES));
+    let end = text.floor_char_boundary(byte.saturating_add(CONTEXT_BYTES).min(text.len()));
     GraphemeContext {
         chunk: &text[start..end],
         chunk_start: start,

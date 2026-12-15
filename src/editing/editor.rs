@@ -5,7 +5,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 use super::composition::Composition;
 use super::history::{EditState, Group, History, HistoryLimits, OpenTransaction, TransactionLevel};
 
-use crate::model::{Delta, Indent, Replacement};
+use crate::model::{Delta, Indent, Replacement, Replay};
 use crate::types::Direction;
 use crate::{
     Document, Error, Fragment, InlineAttribute, InlineStyle, Link, Movement, Paragraph,
@@ -618,11 +618,9 @@ impl Editor {
         let Replacement { delta, caret } = self
             .document
             .replace_fragment(self.selection.range(), fragment)?;
-        self.selection = Selection::caret(caret);
         self.typing_style = self.document.style_at(caret);
-        self.preferred_column = None;
         self.break_history_group();
-        self.record(delta, before, Group::None);
+        self.finish_replacement(delta, caret, Group::None, before);
         Ok(())
     }
 
@@ -740,11 +738,9 @@ impl Editor {
     fn replace_matches(&mut self, matches: &[Range<Position>], replacement: &str) {
         let before = self.state();
         let Replacement { delta, caret } = self.document.replace_matches(matches, replacement);
-        self.selection = Selection::caret(caret);
         self.typing_style = self.document.style_at(caret);
-        self.preferred_column = None;
         self.break_history_group();
-        self.record(delta, before, Group::None);
+        self.finish_replacement(delta, caret, Group::None, before);
     }
 
     /// Replaces the selection with `text` in the [typing
@@ -1264,17 +1260,7 @@ impl Editor {
     /// [transaction](Editor::transaction), it does nothing and returns
     /// `false`.
     pub fn undo(&mut self) -> bool {
-        self.normalize_history();
-        if self.history.in_transaction() {
-            return false;
-        }
-        self.cancel_composition();
-        self.break_history_group();
-        let Some(state) = self.history.undo(&mut self.document) else {
-            return false;
-        };
-        self.restore(state);
-        true
+        self.step_history(Replay::Undo)
     }
 
     /// Redoes the latest undone step and returns whether there was one.
@@ -1285,13 +1271,17 @@ impl Editor {
     /// [transaction](Editor::transaction), it does nothing and returns
     /// `false`.
     pub fn redo(&mut self) -> bool {
+        self.step_history(Replay::Redo)
+    }
+
+    fn step_history(&mut self, step: Replay) -> bool {
         self.normalize_history();
         if self.history.in_transaction() {
             return false;
         }
         self.cancel_composition();
         self.break_history_group();
-        let Some(state) = self.history.redo(&mut self.document) else {
+        let Some(state) = self.history.replay(&mut self.document, step) else {
             return false;
         };
         self.restore(state);

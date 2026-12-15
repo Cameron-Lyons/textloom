@@ -595,13 +595,7 @@ impl WinitAdapter {
             } else {
                 LineEdge::Start
             };
-            let position = soft_line_boundary_position(editor, edge);
-            let anchor = if shift {
-                editor.selection().anchor
-            } else {
-                position
-            };
-            editor.set_selection(Selection::new(anchor, position))?;
+            select_position(editor, soft_line_boundary_position(editor, edge), shift)?;
             outcome.changed = before != editor.presentation();
             return Ok(outcome);
         }
@@ -612,11 +606,11 @@ impl WinitAdapter {
             && matches!(key, Key::Named(NamedKey::ArrowUp | NamedKey::ArrowDown))
         {
             editor.cancel_composition();
-            move_paragraph_boundary(
+            let position = super::paragraph_boundary_position(
                 editor,
                 matches!(key, Key::Named(NamedKey::ArrowDown)),
-                shift,
-            )?;
+            );
+            select_position(editor, position, shift)?;
             outcome.changed = before != editor.presentation();
             return Ok(outcome);
         }
@@ -853,29 +847,9 @@ impl WinitAdapter {
     ///
     /// Returns the editor's error if it rejects the insertion.
     pub fn paste(&mut self, editor: &mut Editor, text: &str) -> Result<InputOutcome, Error> {
-        if !self.is_focused() {
-            return Ok(InputOutcome::default());
-        }
-        let blocked = InputOutcome {
-            handled: true,
-            ..InputOutcome::default()
-        };
-        if self.read_only {
-            return Ok(blocked);
-        }
         let clean = super::clean_text(text, ControlCharacters::KeepWhitespace);
-        if clean.is_empty() {
-            return Ok(blocked);
-        }
-        let before = editor.presentation();
-        if !cancel_empty_composition(editor) {
-            return Ok(blocked);
-        }
-        editor.isolated_edit(|editor| editor.insert_text(&clean))?;
-        Ok(InputOutcome {
-            handled: true,
-            changed: before != editor.presentation(),
-            clipboard: None,
+        self.apply_paste(editor, !clean.is_empty(), |editor| {
+            editor.isolated_edit(|editor| editor.insert_text(&clean))
         })
     }
 
@@ -894,6 +868,15 @@ impl WinitAdapter {
         editor: &mut Editor,
         fragment: &Fragment,
     ) -> Result<InputOutcome, Error> {
+        self.apply_paste(editor, true, |editor| editor.insert_fragment(fragment))
+    }
+
+    fn apply_paste(
+        &self,
+        editor: &mut Editor,
+        has_content: bool,
+        edit: impl FnOnce(&mut Editor) -> Result<(), Error>,
+    ) -> Result<InputOutcome, Error> {
         if !self.is_focused() {
             return Ok(InputOutcome::default());
         }
@@ -901,14 +884,14 @@ impl WinitAdapter {
             handled: true,
             ..InputOutcome::default()
         };
-        if self.read_only {
+        if self.read_only || !has_content {
             return Ok(blocked);
         }
         let before = editor.presentation();
         if !cancel_empty_composition(editor) {
             return Ok(blocked);
         }
-        editor.insert_fragment(fragment)?;
+        edit(editor)?;
         Ok(InputOutcome {
             handled: true,
             changed: before != editor.presentation(),
@@ -1163,36 +1146,8 @@ fn cancel_empty_composition(editor: &mut Editor) -> bool {
     }
 }
 
-/// Moves the caret to the start of its paragraph, or to its end with `end`, or to
-/// the previous or next paragraph's when it is already there. With `extend`, the
-/// selection's anchor stays.
-fn move_paragraph_boundary(editor: &mut Editor, end: bool, extend: bool) -> Result<(), Error> {
-    let focus = editor.selection().focus;
-    let document = editor.document();
-    let length = document
-        .paragraph(focus.paragraph)
-        .expect("the editor keeps its selection inside the document")
-        .text()
-        .len();
-    let paragraph = if end && focus.byte == length {
-        (focus.paragraph + 1).min(document.paragraphs().len() - 1)
-    } else if !end && focus.byte == 0 {
-        focus.paragraph.saturating_sub(1)
-    } else {
-        focus.paragraph
-    };
-    let position = Position::new(
-        paragraph,
-        if end {
-            document
-                .paragraph(paragraph)
-                .expect("the target paragraph index is clamped to the document")
-                .text()
-                .len()
-        } else {
-            0
-        },
-    );
+/// Moves the caret to `position`, keeping the selection's anchor with `extend`.
+fn select_position(editor: &mut Editor, position: Position, extend: bool) -> Result<(), Error> {
     let anchor = if extend {
         editor.selection().anchor
     } else {
