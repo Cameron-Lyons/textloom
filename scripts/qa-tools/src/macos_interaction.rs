@@ -125,7 +125,8 @@ on run argv
                 end if
             end tell
         on error descriptionText number errorNumber
-            if errorNumber is -1728 then
+            -- A missing window is -1728 (no such object) or -1719 (invalid index).
+            if errorNumber is -1728 or errorNumber is -1719 then
                 error "Pre-action target unavailable: " & descriptionText
             end if
             error descriptionText number errorNumber
