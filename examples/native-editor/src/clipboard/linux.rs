@@ -42,8 +42,7 @@ const CHUNK_BYTES: usize = 64 * 1024;
 
 /// Publishes `item` and serves it until another client takes over the
 /// clipboard. Writes the helper's ready acknowledgement just before serving.
-/// The window owner is only used on Windows.
-pub(super) fn publish(item: &NativeItem, _owner: usize) -> Result<(), String> {
+pub(super) fn publish(item: &NativeItem) -> Result<(), String> {
     validate_item(item)?;
     if use_wayland() {
         let mut options = copy::Options::new();

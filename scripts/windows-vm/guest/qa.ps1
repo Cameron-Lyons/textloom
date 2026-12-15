@@ -72,6 +72,7 @@ $Unit = [System.Windows.Automation.Text.TextUnit]
 $Scope = [System.Windows.Automation.TreeScope]
 # Keyboard layout handles for WM_INPUTLANGCHANGEREQUEST.
 $InputMethods = @{ 'en-US' = '00000409'; 'ja-JP' = '00000411'; 'zh-CN' = '00000804'; 'de-DE' = '00000407'; 'fr-FR' = '0000040C'; 'ru-RU' = '00000419' }
+$WM_INPUTLANGCHANGEREQUEST = 0x50
 
 function Stop-TextloomHost {
     Get-Process -Name 'textloom-native-example' -ErrorAction SilentlyContinue | Stop-Process -Force
@@ -277,8 +278,7 @@ function Set-InputMethod([string]$Language) {
     if ($hostWindow) { $window = [IntPtr]$hostWindow.Current.NativeWindowHandle }
     $wanted = $InputMethods[$Language].Substring(4)
     for ($attempt = 0; $attempt -lt 3; $attempt++) {
-        # WM_INPUTLANGCHANGEREQUEST
-        [TextloomWin]::PostMessage($window, 0x50, [IntPtr]::Zero, $layout) | Out-Null
+        [TextloomWin]::PostMessage($window, $WM_INPUTLANGCHANGEREQUEST, [IntPtr]::Zero, $layout) | Out-Null
         $deadline = [DateTime]::UtcNow.AddSeconds(2)
         while ([DateTime]::UtcNow -lt $deadline) {
             $current = Get-InputMethod $window

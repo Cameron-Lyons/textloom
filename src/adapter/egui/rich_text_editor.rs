@@ -2,7 +2,7 @@
 
 use super::accessibility::AccessibilityError;
 use super::composition::CompositionPreview;
-use super::input::InputOptions;
+use super::input::{InputOptions, InputTarget};
 use super::layout::{Appearance, LayoutCache, LayoutIdentity, ParagraphLayouts};
 use super::navigation::{CaretPlacement, VerticalNavigation};
 use super::paint::{BackgroundRanges, PaintCache};
@@ -696,14 +696,16 @@ impl<'editor> RichTextEditor<'editor> {
                     && request.target_tree == egui::accesskit::TreeId::ROOT
                 {
                     handle_accessibility_action(
-                        self.editor,
+                        InputTarget {
+                            editor: self.editor,
+                            layouts: &layouts,
+                            vertical_navigation: &mut cache.interaction.navigation,
+                            errors: &mut errors,
+                            options: &options,
+                        },
                         request,
                         cache.accessibility.as_deref(),
-                        &layouts,
-                        &mut cache.interaction.navigation,
-                        self.read_only,
                         &mut interrupted,
-                        &mut errors,
                         &mut accessibility_errors,
                     )
                 } else if response.has_focus() && input::is_plain_paste_shortcut(event) {
@@ -737,16 +739,18 @@ impl<'editor> RichTextEditor<'editor> {
                 } else if response.has_focus() {
                     let mut plain_clipboard = None;
                     input::handle_event(
-                        self.editor,
+                        InputTarget {
+                            editor: self.editor,
+                            layouts: &layouts,
+                            vertical_navigation: &mut cache.interaction.navigation,
+                            errors: &mut errors,
+                            options: &options,
+                        },
                         ui,
                         event,
                         event_modifiers,
-                        &layouts,
-                        &mut cache.interaction.navigation,
                         &mut cache.interaction.commit_echo,
-                        &mut errors,
                         &mut interrupted,
-                        &options,
                         if plain_paste {
                             &mut plain_clipboard
                         } else {
@@ -875,15 +879,17 @@ impl<'editor> RichTextEditor<'editor> {
             paint::paint_document(
                 &painter,
                 &mut cache.paint,
-                display_document,
-                display_layouts,
-                origin,
-                highlights,
-                display_selection,
-                ui.visuals().selection.bg_fill,
-                &appearance.font.family,
-                appearance.color,
-                ui.visuals().weak_text_color(),
+                paint::DocumentPaint {
+                    document: display_document,
+                    layouts: display_layouts,
+                    origin,
+                    backgrounds: highlights,
+                    selection: display_selection,
+                    selection_fill: ui.visuals().selection.bg_fill,
+                    family: &appearance.font.family,
+                    text_color: appearance.color,
+                    quote_color: ui.visuals().weak_text_color(),
+                },
             );
             if let Some((position, galley)) = self.hint_galley(ui, display_layouts) {
                 let color = ui.visuals().weak_text_color();
@@ -1056,8 +1062,10 @@ impl<'editor> RichTextEditor<'editor> {
                     self.editor,
                     &layouts,
                     origin,
-                    self.read_only,
-                    next_row,
+                    accessibility::PublishOptions {
+                        read_only: self.read_only,
+                        focus_prefer_next_row: next_row,
+                    },
                 );
             }
         } else {
@@ -1452,16 +1460,18 @@ fn apply_queued_ime(
         }
         let composition = composition_before_event(editor, &event);
         if input::handle_event(
-            editor,
+            InputTarget {
+                editor,
+                layouts,
+                vertical_navigation: &mut cache.interaction.navigation,
+                errors,
+                options,
+            },
             ui,
             &event,
             egui::Modifiers::NONE, // Queued IME input cannot contain a paste.
-            layouts,
-            &mut cache.interaction.navigation,
             &mut cache.interaction.commit_echo,
-            errors,
             interrupted,
-            options,
             &mut None,
         ) {
             applied.push(index);
@@ -1567,22 +1577,24 @@ fn observe_composition_event(
     }
 }
 
-#[allow(clippy::too_many_arguments)]
 fn handle_accessibility_action(
-    editor: &mut Editor,
+    target: InputTarget<'_>,
     request: &egui::accesskit::ActionRequest,
     snapshot: Option<&accessibility::Snapshot>,
-    layouts: &ParagraphLayouts,
-    vertical_navigation: &mut Option<VerticalNavigation>,
-    read_only: bool,
     interrupted: &mut bool,
-    errors: &mut Vec<Error>,
     accessibility_errors: &mut Vec<AccessibilityError>,
 ) -> bool {
     use crate::accessibility::AccessibleAction;
     use egui::accesskit::{Action, ActionData};
 
-    if read_only
+    let InputTarget {
+        editor,
+        layouts,
+        vertical_navigation,
+        errors,
+        options,
+    } = target;
+    if options.read_only
         && matches!(
             request.action,
             Action::SetValue | Action::ReplaceSelectedText

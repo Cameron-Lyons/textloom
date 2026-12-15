@@ -811,6 +811,46 @@ mod tests {
     }
 
     #[test]
+    fn every_object_rejects_unknown_fields() {
+        fn object_paths(value: &Value, path: &mut Vec<String>, paths: &mut Vec<Vec<String>>) {
+            if let Value::Object(object) = value {
+                paths.push(path.clone());
+                for (key, child) in object {
+                    path.push(key.clone());
+                    object_paths(child, path, paths);
+                    path.pop();
+                }
+            }
+        }
+        let specimen = rich(Mode::Editable);
+        let mut paths = Vec::new();
+        object_paths(&specimen, &mut Vec::new(), &mut paths);
+        // The report, its ten sections, and the selection's two positions.
+        assert_eq!(paths.len(), 13);
+        for path in paths {
+            let mut report = specimen.clone();
+            let object = path
+                .iter()
+                .fold(&mut report, |value, key| &mut value[key.as_str()]);
+            object
+                .as_object_mut()
+                .unwrap()
+                .insert("unexpected".to_owned(), json!(0));
+            let error = check(&report, Mode::Editable, false, Clipboard::Rich).unwrap_err();
+            let location = ["report"]
+                .into_iter()
+                .chain(path.iter().map(String::as_str))
+                .chain(["unexpected"])
+                .collect::<Vec<_>>()
+                .join(".");
+            assert!(
+                error.starts_with(&format!("{location}: unknown field `unexpected`")),
+                "{error}"
+            );
+        }
+    }
+
+    #[test]
     fn rich_clipboard_missing_failed_or_impossible_completion_is_rejected() {
         for (section, key, value) in [
             ("session", "rich_clipboard_requested", json!(false)),

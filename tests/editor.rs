@@ -2181,6 +2181,7 @@ fn transactions_record_several_commands_as_one_undo_step() {
 
 // Deliberately uses `panic::catch_unwind`: only catching the unwind can show
 // that a transaction whose closure panics rolls back.
+#[expect(clippy::disallowed_methods)]
 #[cfg(panic = "unwind")]
 #[test]
 fn failed_transactions_roll_back_without_changing_history() {
@@ -2299,6 +2300,7 @@ fn transactions_respect_history_limits_and_roll_back_without_history() {
 
 // Deliberately uses `panic::catch_unwind`: only catching the unwind can show
 // that a panicking transaction keeps an editor its closure assigned.
+#[expect(clippy::disallowed_methods)]
 #[cfg(panic = "unwind")]
 #[test]
 fn transactions_keep_an_editor_that_replaced_the_original() {
@@ -2348,6 +2350,7 @@ fn transactions_keep_an_editor_that_replaced_the_original() {
 
 // Deliberately uses `panic::catch_unwind`: only catching the unwind can show
 // what a moved editor keeps when its transaction panics.
+#[expect(clippy::disallowed_methods)]
 #[cfg(panic = "unwind")]
 #[test]
 fn displaced_transaction_snapshots_keep_undo_after_success_error_and_panic() {
@@ -2700,6 +2703,7 @@ fn swapped_transaction_editors_keep_their_own_guard_identity() {
 
 // Deliberately uses `panic::catch_unwind`: only catching the unwind can show
 // how a transaction that panics on another thread finishes.
+#[expect(clippy::disallowed_methods)]
 #[cfg(panic = "unwind")]
 #[test]
 fn detached_outer_scope_waits_for_a_live_transaction_on_another_thread() {
@@ -2996,6 +3000,7 @@ fn repeated_saved_state_reads_follow_all_edit_commands_and_disabled_history() {
 
 // Deliberately uses `panic::catch_unwind`: only catching the unwind can show
 // that a panicking transaction restores the saved state.
+#[expect(clippy::disallowed_methods)]
 #[cfg(panic = "unwind")]
 #[test]
 fn cached_saved_state_survives_clone_branches_and_nested_transaction_rollbacks() {

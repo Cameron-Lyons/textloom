@@ -13,10 +13,10 @@ use egui::{
 
 use super::{Cache, PADDING, PARAGRAPH_GAP, RichClipboard, RichTextEditor, RichTextEditorOutput};
 use crate::adapter::egui::accessibility::AccessibilityError;
-use crate::adapter::egui::input::InputOptions;
+use crate::adapter::egui::input::{InputOptions, InputTarget};
 use crate::adapter::egui::layout::{Appearance, ParagraphLayouts};
 use crate::adapter::egui::navigation::CaretPlacement;
-use crate::adapter::egui::paint::{BackgroundRanges, PaintCache};
+use crate::adapter::egui::paint::{BackgroundRanges, DocumentPaint, PaintCache};
 use crate::adapter::egui::{input, input_routing, layout, navigation, paint};
 use crate::{
     Color, Document, Editor, Error, Fragment, InlineAttribute, Link, ParagraphKind, Position,
@@ -3814,15 +3814,17 @@ fn selection_paints_hard_break_only_after_the_final_wrapped_row() {
             paint::paint_document(
                 ui.painter(),
                 &mut PaintCache::default(),
-                editor.document(),
-                &layouts,
-                origin,
-                &[],
-                Some(selection),
-                color,
-                &FontFamily::Proportional,
-                Color32::WHITE,
-                Color32::GRAY,
+                DocumentPaint {
+                    document: editor.document(),
+                    layouts: &layouts,
+                    origin,
+                    backgrounds: &[],
+                    selection: Some(selection),
+                    selection_fill: color,
+                    family: &FontFamily::Proportional,
+                    text_color: Color32::WHITE,
+                    quote_color: Color32::GRAY,
+                },
             );
         });
         output.textures_delta.clear();
@@ -4589,15 +4591,17 @@ fn vertical_navigation_preserves_wrapped_row_affinity_and_horizontal_position() 
     ] {
         assert!(
             input::handle_key(
-                &mut editor,
+                InputTarget {
+                    editor: &mut editor,
+                    layouts: &layouts,
+                    vertical_navigation: &mut navigation,
+                    errors: &mut errors,
+                    options: &input_options(false),
+                },
                 context.os(),
                 key,
                 None,
                 Modifiers::NONE,
-                &layouts,
-                &mut navigation,
-                &mut errors,
-                &input_options(false),
             ),
             "{key:?} to row {expected_row}"
         );
@@ -4658,15 +4662,17 @@ fn vertical_navigation_crosses_combining_graphemes_split_at_indented_wraps() {
     ] {
         assert!(
             input::handle_key(
-                &mut editor,
+                InputTarget {
+                    editor: &mut editor,
+                    layouts: &layouts,
+                    vertical_navigation: &mut navigation,
+                    errors: &mut errors,
+                    options: &input_options(false),
+                },
                 context.os(),
                 key,
                 None,
                 Modifiers::NONE,
-                &layouts,
-                &mut navigation,
-                &mut errors,
-                &input_options(false),
             ),
             "{key:?} to paragraph {paragraph}, row {row}"
         );
@@ -4790,15 +4796,17 @@ fn vertical_navigation_onto_multi_scalar_graphemes_lands_on_the_visually_nearer_
         let mut errors = Vec::new();
         assert!(
             input::handle_key(
-                &mut editor,
+                InputTarget {
+                    editor: &mut editor,
+                    layouts: &layouts,
+                    vertical_navigation: &mut navigation,
+                    errors: &mut errors,
+                    options: &input_options(false),
+                },
                 context.os(),
                 key,
                 None,
                 Modifiers::NONE,
-                &layouts,
-                &mut navigation,
-                &mut errors,
-                &input_options(false),
             ),
             "{key:?} from column {column}"
         );
@@ -4836,15 +4844,17 @@ fn vertical_navigation_roundtrips_graphemes_spanning_entire_visual_rows() {
     ] {
         assert!(
             input::handle_key(
-                &mut editor,
+                InputTarget {
+                    editor: &mut editor,
+                    layouts: &layouts,
+                    vertical_navigation: &mut navigation,
+                    errors: &mut errors,
+                    options: &input_options(false),
+                },
                 context.os(),
                 key,
                 None,
                 Modifiers::NONE,
-                &layouts,
-                &mut navigation,
-                &mut errors,
-                &input_options(false),
             ),
             "{key:?} to row {expected_row}"
         );
@@ -6561,24 +6571,26 @@ fn many_highlight_layers_preserve_geometry_and_paint_order_over_code() {
             paint::paint_document(
                 &ui.painter().with_clip_rect(Rect::EVERYTHING),
                 &mut cache,
-                editor.document(),
-                &layouts,
-                Pos2::ZERO,
-                &[
-                    BackgroundRanges {
-                        ranges: &found,
-                        fill: colors[0],
-                    },
-                    BackgroundRanges {
-                        ranges: &alternate,
-                        fill: colors[1],
-                    },
-                ],
-                selection,
-                colors[2],
-                &appearance.font.family,
-                appearance.color,
-                Color32::GRAY,
+                DocumentPaint {
+                    document: editor.document(),
+                    layouts: &layouts,
+                    origin: Pos2::ZERO,
+                    backgrounds: &[
+                        BackgroundRanges {
+                            ranges: &found,
+                            fill: colors[0],
+                        },
+                        BackgroundRanges {
+                            ranges: &alternate,
+                            fill: colors[1],
+                        },
+                    ],
+                    selection,
+                    selection_fill: colors[2],
+                    family: &appearance.font.family,
+                    text_color: appearance.color,
+                    quote_color: Color32::GRAY,
+                },
             );
         });
         output.textures_delta.clear();
@@ -6677,15 +6689,17 @@ fn retained_styled_backgrounds_match_full_meshes_through_clipping_and_layer_chan
             paint::paint_document(
                 &ui.painter().with_clip_rect(clip),
                 cache,
-                editor.document(),
-                &layouts,
-                origin,
-                layers,
-                selection,
-                selection_color,
-                &appearance.font.family,
-                appearance.color,
-                Color32::GRAY,
+                DocumentPaint {
+                    document: editor.document(),
+                    layouts: &layouts,
+                    origin,
+                    backgrounds: layers,
+                    selection,
+                    selection_fill: selection_color,
+                    family: &appearance.font.family,
+                    text_color: appearance.color,
+                    quote_color: Color32::GRAY,
+                },
             );
         })
     };
@@ -6826,15 +6840,17 @@ fn retained_styled_backgrounds_refresh_when_the_atlas_is_recreated() {
             paint::paint_document(
                 &ui.painter().with_clip_rect(Rect::EVERYTHING),
                 cache,
-                editor.document(),
-                &layouts,
-                Pos2::ZERO,
-                &[],
-                Some(editor.selection()),
-                Color32::LIGHT_BLUE,
-                &appearance.font.family,
-                appearance.color,
-                Color32::GRAY,
+                DocumentPaint {
+                    document: editor.document(),
+                    layouts: &layouts,
+                    origin: Pos2::ZERO,
+                    backgrounds: &[],
+                    selection: Some(editor.selection()),
+                    selection_fill: Color32::LIGHT_BLUE,
+                    family: &appearance.font.family,
+                    text_color: appearance.color,
+                    quote_color: Color32::GRAY,
+                },
             );
         });
         output.textures_delta.clear();
@@ -9582,7 +9598,13 @@ fn egui_and_winit_resolve_command_chords_alike_across_layouts() {
                 let key = name.as_deref().and_then(Key::from_name).unwrap_or(position);
                 let mut egui_editor = start();
                 let handled = input::handle_key(
-                    &mut egui_editor,
+                    InputTarget {
+                        editor: &mut egui_editor,
+                        layouts: &ParagraphLayouts::default(),
+                        vertical_navigation: &mut None,
+                        errors: &mut Vec::new(),
+                        options: &input_options(false),
+                    },
                     egui::os::OperatingSystem::Nix,
                     key,
                     Some(position),
@@ -9592,10 +9614,6 @@ fn egui_and_winit_resolve_command_chords_alike_across_layouts() {
                         shift,
                         ..Modifiers::NONE
                     },
-                    &ParagraphLayouts::default(),
-                    &mut None,
-                    &mut Vec::new(),
-                    &input_options(false),
                 );
                 let chord = format!("{layout} {character:?} shift={shift}");
                 if !matches!(key, Key::C | Key::X | Key::V) {
@@ -9909,18 +9927,20 @@ fn selection_and_highlights_paint_soft_line_breaks_at_row_ends() {
             paint::paint_document(
                 ui.painter(),
                 &mut PaintCache::default(),
-                editor.document(),
-                &layouts,
-                origin,
-                &[BackgroundRanges {
-                    ranges: highlights,
-                    fill: color,
-                }],
-                selection,
-                color,
-                &FontFamily::Proportional,
-                Color32::WHITE,
-                Color32::GRAY,
+                DocumentPaint {
+                    document: editor.document(),
+                    layouts: &layouts,
+                    origin,
+                    backgrounds: &[BackgroundRanges {
+                        ranges: highlights,
+                        fill: color,
+                    }],
+                    selection,
+                    selection_fill: color,
+                    family: &FontFamily::Proportional,
+                    text_color: Color32::WHITE,
+                    quote_color: Color32::GRAY,
+                },
             );
         });
         output.textures_delta.clear();
@@ -10013,28 +10033,30 @@ fn clipped_highlights_and_selection_paint_the_unclipped_rows_inside_the_clip() {
                 paint::paint_document(
                     &ui.painter().with_clip_rect(clip),
                     paint_cache,
-                    document,
-                    &layouts,
-                    origin,
-                    &[
-                        BackgroundRanges {
-                            ranges: &found,
-                            fill: colors[0],
-                        },
-                        BackgroundRanges {
-                            ranges: &spans,
-                            fill: colors[1],
-                        },
-                        BackgroundRanges {
-                            ranges: &scalars,
-                            fill: colors[3],
-                        },
-                    ],
-                    Some(selection),
-                    colors[2],
-                    &FontFamily::Proportional,
-                    Color32::WHITE,
-                    Color32::GRAY,
+                    DocumentPaint {
+                        document,
+                        layouts: &layouts,
+                        origin,
+                        backgrounds: &[
+                            BackgroundRanges {
+                                ranges: &found,
+                                fill: colors[0],
+                            },
+                            BackgroundRanges {
+                                ranges: &spans,
+                                fill: colors[1],
+                            },
+                            BackgroundRanges {
+                                ranges: &scalars,
+                                fill: colors[3],
+                            },
+                        ],
+                        selection: Some(selection),
+                        selection_fill: colors[2],
+                        family: &FontFamily::Proportional,
+                        text_color: Color32::WHITE,
+                        quote_color: Color32::GRAY,
+                    },
                 );
             });
             output.textures_delta.clear();

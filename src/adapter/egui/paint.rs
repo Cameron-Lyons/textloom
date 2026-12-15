@@ -159,20 +159,35 @@ impl PaintCache {
     }
 }
 
-#[allow(clippy::too_many_arguments)]
+/// What [`paint_document`] paints, and its colors and font.
+pub(super) struct DocumentPaint<'a> {
+    pub(super) document: &'a Document,
+    pub(super) layouts: &'a ParagraphLayouts,
+    pub(super) origin: Pos2,
+    pub(super) backgrounds: &'a [BackgroundRanges<'a>],
+    pub(super) selection: Option<Selection>,
+    pub(super) selection_fill: Color32,
+    pub(super) family: &'a FontFamily,
+    pub(super) text_color: Color32,
+    pub(super) quote_color: Color32,
+}
+
 pub(super) fn paint_document(
     painter: &egui::Painter,
     cache: &mut PaintCache,
-    document: &Document,
-    layouts: &ParagraphLayouts,
-    origin: Pos2,
-    backgrounds: &[BackgroundRanges<'_>],
-    selection: Option<Selection>,
-    selection_fill: Color32,
-    family: &FontFamily,
-    text_color: Color32,
-    quote_color: Color32,
+    paint: DocumentPaint<'_>,
 ) {
+    let DocumentPaint {
+        document,
+        layouts,
+        origin,
+        backgrounds,
+        selection,
+        selection_fill,
+        family,
+        text_color,
+        quote_color,
+    } = paint;
     let clip = painter.clip_rect();
     let top = clip.top() - origin.y;
     let bottom = clip.bottom() - origin.y;

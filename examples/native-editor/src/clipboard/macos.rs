@@ -79,9 +79,8 @@ fn bounded_item(board: &NSPasteboard, types: &Types) -> Result<Option<ItemData>,
     Ok(Some(ItemData { plain, html, rich }))
 }
 
-/// Publishes `item` to the general pasteboard. The window owner is only used
-/// on Windows.
-pub(super) fn publish(item: &NativeItem, _owner: usize) -> Result<(), String> {
+/// Publishes `item` to the general pasteboard.
+pub(super) fn publish(item: &NativeItem) -> Result<(), String> {
     autoreleasepool(|_| publish_to(&NSPasteboard::generalPasteboard(), item))
 }
 
