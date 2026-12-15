@@ -3,12 +3,11 @@
 
 #![cfg(target_os = "linux")]
 
-use std::fs;
 use std::io::{BufRead, BufReader, Read};
 use std::process::{Command, Stdio};
 use std::sync::mpsc;
-use std::thread;
 use std::time::Duration;
+use std::{fs, thread};
 
 /// Whether process `pid` exists and has not exited, so is not a zombie.
 fn is_running(pid: &str) -> bool {
