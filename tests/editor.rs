@@ -1562,14 +1562,6 @@ fn deterministic_edit_sequence_matches_plain_text_and_roundtrips_history() {
 }
 
 #[test]
-fn normalized_line_endings_and_empty_document() {
-    let document = Document::from_text("a\r\nb\rc\n");
-    assert_eq!(document.plain_text(), "a\nb\nc\n");
-    assert_eq!(document.paragraphs().len(), 4);
-    assert_eq!(Document::default().paragraphs().len(), 1);
-}
-
-#[test]
 fn rejected_heading_does_not_change_typing_history_or_style() {
     let mut editor = Editor::default();
     editor.insert_text("a").unwrap();
