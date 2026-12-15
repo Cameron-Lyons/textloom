@@ -26,7 +26,7 @@ use std::sync::Arc;
 /// for example TLFR, HTML, and plain text from the fragment's export methods.
 /// Both methods have defaults that keep egui's plain-text behavior. The widget
 /// calls them in input order while it handles input, and follows its read-only
-/// and IME rules: a read-only cut copies without deleting, a read-only widget
+/// and IME rules. A read-only cut copies without deleting, a read-only widget
 /// ignores pastes, and a nonempty preedit blocks paste and cut. Native clipboard
 /// access and its errors remain the host's responsibility.
 pub trait RichClipboard {
@@ -34,7 +34,7 @@ pub trait RichClipboard {
     /// selection.
     ///
     /// Return `true` after placing `fragment` on the clipboard together with a
-    /// plain-text alternative: the widget then removes the text and image copy
+    /// plain-text alternative. The widget then removes the text and image copy
     /// commands already queued in egui's output for this frame, so that they
     /// cannot overwrite the newer clipboard item. Return `false`, the default,
     /// to have the widget copy the selection's plain text through egui.
@@ -55,7 +55,7 @@ pub trait RichClipboard {
     /// Return the fragment this paste carries to insert it in place of the
     /// selection as one undo step, or `None`, the default, to insert
     /// `plain_text` without its control characters other than line breaks and
-    /// tabs. Rich data must belong to this paste event: capture the native rich
+    /// tabs. Rich data must belong to this paste event. Capture the native rich
     /// and plain representations together when producing the event, because
     /// equal text cannot tell apart clipboard items with different formatting.
     fn paste(&mut self, _plain_text: &str) -> Option<Fragment> {
@@ -76,7 +76,7 @@ pub trait RichClipboard {
 ///
 /// The widget applies pointer input, AccessKit actions, and, while it has
 /// focus, keyboard, clipboard, and IME input to the editor in input order. It
-/// never opens links: it reports activated ones in
+/// never opens links. Instead, it reports activated ones in
 /// [`RichTextEditorOutput::clicked_link`]. For a scrolling editor, place it
 /// inside an egui `ScrollArea`.
 ///
@@ -272,7 +272,7 @@ impl<'editor> RichTextEditor<'editor> {
         self
     }
 
-    /// Enables or disables the Command/Ctrl+0 (body text) and Command/Ctrl+1–6
+    /// Enables or disables the Command/Ctrl+0 (body text) and Command/Ctrl+1 to 6
     /// (heading) shortcuts. Disable them to leave these chords to the host, for
     /// example to egui's zoom reset. They are enabled by default.
     #[must_use]

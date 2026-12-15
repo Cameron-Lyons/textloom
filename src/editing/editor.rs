@@ -922,7 +922,7 @@ impl Editor {
     /// Deletes the selection, or from a caret back to the start of its
     /// paragraph, in one undo step.
     ///
-    /// It never joins paragraphs: at a paragraph start it does nothing.
+    /// It never joins paragraphs. At a paragraph start it does nothing.
     ///
     /// # Errors
     ///
@@ -987,9 +987,9 @@ impl Editor {
     }
 
     /// Toggles `attribute` as the adapters' Ctrl+B, Ctrl+I, and Ctrl+U
-    /// shortcuts do: removes it if the [selection
-    /// style](Editor::selection_style) has it throughout, and otherwise,
-    /// including for mixed selections, applies it.
+    /// shortcuts do. It removes `attribute` if the [selection
+    /// style](Editor::selection_style) has it throughout, and applies it
+    /// otherwise, including for mixed selections.
     ///
     /// Applies the change as [`apply_style`](Editor::apply_style) does.
     ///

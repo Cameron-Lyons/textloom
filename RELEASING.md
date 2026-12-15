@@ -16,15 +16,15 @@ below applies to the tested build and named scenarios. Physical-input and
 live screen-reader checks remain open for the final revision.
 
 In the `4d8c340` offline editor check, a tester reported that typing in Safari
-on an iPhone went into the **Outside** field after the held gesture ended.
+on an iPhone went into the "Outside" field after the held gesture ended.
 The exact iPhone model, iOS version and whether the on-screen keyboard stayed
 usable after release remain unconfirmed.
 
 A listener confirmed that all three screen-reader recordings from native
 build `88114c7` were clear. Orca 51.1 read the inline link names on Linux.
 On Windows 11, NVDA 2026.2 read heading levels 1 and 3 and the intervening
-body text in one clip. In the other, the listener could distinguish “Select”
-from “Select t” as the selection grew.
+body text in one clip. In the other, the listener could distinguish "Select"
+from "Select t" as the selection grew.
 
 ### Editing, search and pointer checks, 2026-11-19
 
@@ -94,7 +94,7 @@ transfer focus during capture of a trusted release, before eframe handles it.
 
 The stock native egui-winit integration also lost a mouse selection during
 a touch tap. With the [native input correction](GUIDE.md#touch-input-in-native-egui-applications),
-the mouse selected offsets 497–509 with and without the intervening tap.
+the mouse selected offsets 497 to 509 with and without the intervening tap.
 In the opposite order, a touch swipe scrolled 260 pixels with Find focused
 while a separate mouse stroke reached the window. These private Wayland
 checks used two seats so both complete device streams reached the client.
@@ -109,7 +109,7 @@ its XI2 source device ID. The corrected integration kept the selection
 anchored to the mouse during the touch.
 
 On Windows 11, an uninterrupted USB-tablet mouse drag selected `Select`
-at offsets 9–15. With stock egui-winit, a native touch at offset 26
+at offsets 9 to 15. With stock egui-winit, a native touch at offset 26
 collapsed that selection while the physical mouse button remained down.
 The corrected integration kept the mouse selection. A separate winit
 harness observed the Win32 cancellation and the resulting public touch
@@ -152,8 +152,8 @@ the same editor exposed distinct HeadingLevel and text-range StyleId values
 for headings 1 through 6. Changing a heading to body text cleared its heading
 level. Undo restored it and redo cleared it again. A range spanning heading
 and body text returned UI Automation's mixed value. With heading reporting
-enabled, NVDA 2026.2 queued “heading level 1” when returning to the heading
-and “heading level 3” after changing its level. The body line had no heading
+enabled, NVDA 2026.2 queued "heading level 1" when returning to the heading
+and "heading level 3" after changing its level. The body line had no heading
 announcement. The stock provider read the same lines without heading levels.
 Across 68 UI Automation checks, moving by format stopped at heading, body
 and italic boundaries. Applying italic to three characters produced a
@@ -163,15 +163,15 @@ The upstream focus test requires that desktop. In a background session, its
 global-focus assertion failed on both the stock and patched provider.
 
 With the optional [Linux Hypertext patches](GUIDE.md#inline-links-with-orca-on-linux),
-Orca 51.1 read all three link roles in “Read alpha link Beta link then omega
-link and final words.” The stock backend read the words without those roles.
+Orca 51.1 read all three link roles in "Read alpha link Beta link then omega
+link and final words." The stock backend read the words without those roles.
 Through libatspi, the patched document exposed five ordered links, each with
 its own anchor, URL, and half-open range in Unicode scalar offsets. Lookups
 covered every offset, adjacent links, style changes within one link, an inline
 soft break, a link ending a non-final paragraph, insertion, removal and undo.
 The Linux host's caret description also announced entry on a native Right
 arrow. In whole-line reading that lands inside a link, Orca can speak an
-additional “Link” when the focused document's description changes.
+additional "Link" when the focused document's description changes.
 
 Recordings from the packaged native editor at `5efc65d` captured NVDA 2026.2
 reading a heading, its body text, and the heading again, as well as Orca 51.1
@@ -188,7 +188,7 @@ after each Japanese commit. Both sessions used virtual input and exited
 gracefully with zero reported errors.
 
 With the winit X11 reset patch, Fcitx 5.1.23 and stock xcb-imdkit 1.0.9
-retained keyboard input through Document → Find → Document in three runs.
+retained keyboard input from Document to Find and back to Document in three runs.
 A Return-confirmed Japanese candidate appeared once in Document when a click
 immediately moved focus to Find. The next keys reached their intended fields. The direct winit
 harness discarded an unconfirmed candidate on an explicit interruption and
@@ -1187,11 +1187,11 @@ steps for the feature rows.
 
 | Check | Result |
 | --- | --- |
-| Winit adapter: macOS typing at launch without switching apps; IME candidate window at the caret on the first composition; Russian layout Ctrl+C/Ctrl+V; Linux Ctrl+Alt+T reaching the host; Windows Shift+Delete, Ctrl+Insert, Shift+Insert, and AltGr through Ctrl+Alt | Linux passed on Wayland and X11 with Fcitx 5 Mozc, twice each: the first composition had the caret's cursor rectangle in effect and its candidate list opened under the caret, also for a host that anchors its IME area at the composition start; under X11 composition worked from the first key and after an app switch; with a Russian layout, Ctrl and the physical A, C, V, and Z keys (logical ф, с, м, я) selected all, copied the exact text, pasted it once, and undid the paste in one step; Ctrl+Alt+T and Ctrl+T were left unhandled and typed nothing; typing worked at launch once the compositor focused the window. On X11 the candidate list covers the bottom 9–14 px of the caret line, because winit 0.30 sends only the area's top-left as the XIM spot. In the Windows 11 VM, Ctrl+Insert, Shift+Delete, and Shift+Insert copied, cut, and pasted through the Windows clipboard with one-step undo; AltGr+Q, Ctrl+Alt+Q, and AltGr+E typed `@@€` on a German layout; a Russian layout's Ctrl with physical A, C, V, and Z selected all, copied, pasted once, and undid; and the first Japanese composition had the caret's area, with its candidate list beside the caret. macOS rows pending |
+| Winit adapter: macOS typing at launch without switching apps; IME candidate window at the caret on the first composition; Russian layout Ctrl+C/Ctrl+V; Linux Ctrl+Alt+T reaching the host; Windows Shift+Delete, Ctrl+Insert, Shift+Insert, and AltGr through Ctrl+Alt | Linux passed on Wayland and X11 with Fcitx 5 Mozc, twice each: the first composition had the caret's cursor rectangle in effect and its candidate list opened under the caret, also for a host that anchors its IME area at the composition start; under X11 composition worked from the first key and after an app switch; with a Russian layout, Ctrl and the physical A, C, V, and Z keys (logical ф, с, м, я) selected all, copied the exact text, pasted it once, and undid the paste in one step; Ctrl+Alt+T and Ctrl+T were left unhandled and typed nothing; typing worked at launch once the compositor focused the window. On X11 the candidate list covers the bottom 9 to 14 px of the caret line, because winit 0.30 sends only the area's top-left as the XIM spot. In the Windows 11 VM, Ctrl+Insert, Shift+Delete, and Shift+Insert copied, cut, and pasted through the Windows clipboard with one-step undo; AltGr+Q, Ctrl+Alt+Q, and AltGr+E typed `@@€` on a German layout; a Russian layout's Ctrl with physical A, C, V, and Z selected all, copied, pasted once, and undid; and the first Japanese composition had the caret's area, with its candidate list beside the caret. macOS rows pending |
 | Egui click, drag, and focus loss during composition commit the preedit exactly once, without a double commit, on macOS, Windows, and IBus/Fcitx 5 under Wayland and X11 | Fcitx 5 under Wayland passed: click, drag, a touchpad tap, and moving focus to Find each committed the visible preedit once where it was composed. Switching to another application either committed it once or canceled it, depending on whether Fcitx's preedit clear reached egui in the same frame as the focus loss (both outcomes seen with egui 0.36 and 0.37); it was never duplicated, and typing resumed at the caret. Fcitx 5 XIM under X11 passed after the 2026-10-22 fix: click, drag, and moving focus to Find committed the visible preedit once; switching applications canceled the preedit, never duplicated it, and kept Mozc active for the next composition. X11 platform limitation: after composing and clicking an egui text field, keyboard input stopped for the whole window with Fcitx 5.1.23 and xcb-imdkit 1.0.9. Release builds lost it in 8 of 8 runs both for the document and Find and for egui's own Replace and Find fields. An earlier control between egui fields that kept working was invalid, because its click landed on the candidate window. Egui-winit recreates the X11 input context on each IME interrupt, and `TextEdit` interrupts on both press and release. The second recreation makes libX11 answer Fcitx for a destroyed context, and xcb-imdkit then queues every later key ([fcitx/xcb-imdkit#17](https://github.com/fcitx/xcb-imdkit/issues/17)). With xcb-imdkit built from its fix ([#18](https://github.com/fcitx/xcb-imdkit/pull/18), merged 2026-10-09, not yet released), both round trips kept the keyboard in all 18 runs. Restarting Fcitx 5 restored typing and composition in 3 of 3 runs. In the Windows 11 VM with the Microsoft Japanese IME, a click elsewhere in the document or in Find committed the preedit once where it was typed, with Find left empty, and Escape canceled it. macOS and IBus pending |
 | Egui IME candidate placement in long scrolled documents | Fcitx 5 Mozc under Wayland passed: composing on the last line of a 300-line document kept the cursor rectangle inside the visible area, and the candidate list opened beside it, above the caret at the bottom edge. Also passed at 200% scale. Under X11 the list opened at the caret's x, 10 px below the caret's top, and flipped above the caret at the bottom edge. In the Windows 11 VM the Microsoft IME's list opened just above the caret on the last line of a 300-line document, inside the screen. macOS pending |
 | Egui touch scrolling: swipes scroll until the editor has focus | Pending; virtual touch input was unavailable |
-| AZERTY digit-row shortcuts (Ctrl/Command+0–6, Shift+7/8) | Linux French XKB layout through a virtual keyboard with evdev keycodes passed: Ctrl+physical 1/3/0 set Heading 1, Heading 3, and Body; Ctrl+Shift+physical 7/8 made numbered and bulleted lists; unmodified keys typed `&é`. The Windows 11 VM's French layout passed the same checks with hardware scancodes. Physical keyboards and macOS pending |
+| AZERTY digit-row shortcuts (Ctrl/Command+0 to 6, Shift+7/8) | Linux French XKB layout through a virtual keyboard with evdev keycodes passed: Ctrl+physical 1/3/0 set Heading 1, Heading 3, and Body; Ctrl+Shift+physical 7/8 made numbered and bulleted lists; unmodified keys typed `&é`. The Windows 11 VM's French layout passed the same checks with hardware scancodes. Physical keyboards and macOS pending |
 | Egui touchpad tap-to-click places the caret, commits a preedit, and activates links | Linux press-and-release in one frame passed: it placed the caret, committed a Mozc preedit once, and opened a link in read-only mode. Physical touchpads pending |
 | Fill Color and Font Color: apply, No Fill/Automatic, undo/redo; selections and found matches stay visible over fills; fill survives external rich copy | Linux passed: AT-SPI attributes confirmed yellow, a menu color, the button repeating it, No Fill removing only that fill, Red, a menu color, and Automatic; each command undid and redid in one step. A selection and a found match painted visibly over the fill. LibreOffice kept the fill and font color. macOS and Windows pending |
 | Soft line breaks: Shift+Enter in a list item and a heading; caret, selection, Home/End, and Up/Down across the break; screen-reader line reading; external plain copy shows a line break; HTML paste into Word/TextEdit shows the break | Linux passed: the numbered item kept its number and marker, the heading stayed one heading, Home/End/Up/Down and Shift+Left followed the visual lines, AT-SPI and Orca read the two lines separately, plain copy had a line break, and LibreOffice showed one numbered paragraph with a line break. macOS and Windows pending |
@@ -1209,7 +1209,7 @@ claim and record the affected configuration; an upstream attribution is not
 passing signoff. See the [native protocol](https://github.com/Cameron-Lyons/textloom/blob/main/examples/native-editor/NATIVE_QA.md)
 for the precise interaction checks.
 
-- With **stock winit 0.30.13 on X11, Fcitx 5 and xcb-imdkit 1.0.9**,
+- With stock winit 0.30.13 on X11, Fcitx 5, and xcb-imdkit 1.0.9,
   composing in Document, clicking Find, and returning to Document can stop
   all keyboard input. The
   [per-input-context synchronization fix](https://github.com/fcitx/xcb-imdkit/pull/18)
@@ -1220,7 +1220,7 @@ for the precise interaction checks.
   keeps the existing input context alive during an egui composition
   interruption. In a private X11 session with the original server, keyboard
   input and new compositions worked after switching between fields.
-- On **Windows with stock winit 0.30.13**, the first dead key immediately after switching
+- On Windows with stock winit 0.30.13, the first dead key immediately after switching
   layouts can be lost. On 2026-11-19 the Windows 11 VM reproduced this on the
   German layout. The first acute accent followed by e inserted plain e.
   The subsequent acute accent followed by a inserted á. The upstream
@@ -1230,8 +1230,8 @@ for the precise interaction checks.
   without a preparatory keystroke. All nine German keyboard checks passed,
   including Ctrl+Alt+Q, undo, caret restoration and focus. The direct winit
   harness produced `@@€` from the three AltGr and Ctrl+Alt chords.
-- **Ctrl+Alt text in egui hosts:** egui-winit 0.37 suppresses text whenever
-  Control is held. The Windows example now forwards native printable Ctrl+Alt
+- In egui hosts, egui-winit 0.37 suppresses text whenever Control is held.
+  The Windows example now forwards native printable Ctrl+Alt
   text with temporary text-entry modifiers, then immediately restores the
   original modifiers. On 2026-11-19 the Windows 11 VM verified that Ctrl+Alt+Q
   inserted exactly `@` in the native example's document and preserved focus.
@@ -1240,8 +1240,8 @@ for the precise interaction checks.
   Other egui hosts need equivalent integration or an upstream correction.
   Textloom's separate winit adapter already accepts Windows Ctrl+Alt text.
   The example's earlier unintended Ctrl+Alt+Q quit has been fixed.
-- For **X11 candidate placement with stock winit 0.30.13**, XIM receives only
-  the top-left point. Fcitx/Mozc overlapped ordinary 19–24 px lines by 9–14 px.
+- For X11 candidate placement with stock winit 0.30.13, XIM receives only
+  the top-left point. Fcitx/Mozc overlapped ordinary 19 to 24 px lines by 9 to 14 px.
   Moving the point to the bottom caused an 11 px overlap above a 48 px line
   near the display edge. With the application backport, the candidate window
   opened flush against either edge of the 48 px line. Native egui passed the
@@ -1249,16 +1249,16 @@ for the precise interaction checks.
   rectangle. Both adapters forward the full rectangle. See the
   [installation instructions](GUIDE.md#x11-and-windows-fixes-for-winit-03013)
   and [upstream XIM fix](https://github.com/rust-windowing/winit/pull/4158).
-- With **stock winit 0.30.13 on X11**, making a focused read-only editor
+- With stock winit 0.30.13 on X11, making a focused read-only editor
   editable recreated its XIM context. The window
   and document retained focus, but typing `nihon` entered Latin text.
   With the focus backport, the XIM trace showed focus transfer to the new
   context, Mozc committed にほん once, and undo restored the selected word.
   The implementation adapts an [upstream proposal](https://github.com/rust-windowing/winit/pull/4727)
   to winit 0.30.13.
-- In the private Wayland session on 2026-11-19, **Orca 51** passed nine checks
+- In the private Wayland session on 2026-11-19, Orca 51 passed nine checks
   covering document focus, Unicode line reading, soft breaks, selection, text replacement and undo/redo. With editing focus in
-  Document, its Present Link command reported “Not on a link” at linked text.
+  Document, its Present Link command reported "Not on a link" at linked text.
   Orca checks the focused accessible object for this command. The Linux native
   example now describes a linked grapheme or quoted paragraph at a collapsed
   caret. Orca announced entry, then read the next quoted line and selected text
@@ -1283,8 +1283,8 @@ adapters expose types from egui 0.37, winit 0.30, and AccessKit 0.25; an upstrea
 upgrade that breaks those exposed types requires a Textloom major release.
 Error enums (`Error`, `FragmentError`, `AccessKitError`, egui
 `AccessibilityError`), `ParagraphKind`, `Movement`, `InlineAttribute`,
-`AccessibleAction`, and winit `ClipboardEvent` are non-exhaustive: callers must
-retain a fallback match arm. `Composition`, `DecodeLimits`, `Span`,
+`AccessibleAction`, and winit `ClipboardEvent` are non-exhaustive, so callers
+must retain a fallback match arm. `Composition`, `DecodeLimits`, `Span`,
 `NamedColor`, `AccessibleParagraph`, `AccessibilityOutcome`,
 `RichTextEditorOutput`, and winit `InputOutcome` are non-exhaustive structs that
 may gain fields. `InlineStyle`, `StylePatch`, `SelectionStyle`, `SearchOptions`,
@@ -1296,7 +1296,7 @@ field or variant to them requires a major release. `Editor`, `Document`,
 at compile time.
 Exact error messages, private implementation details, cache layouts, and benchmark
 timings are not API guarantees. Release candidates, such as 1.0.0-rc.1, precede
-this contract: their API may still change before 1.0.0.
+this contract. Their API may still change before 1.0.0.
 
 Rust 1.95 is the minimum supported compiler for 1.0. The locked dependency graph
 is tested on that compiler, and a CI job also compiles the lowest direct
@@ -1327,7 +1327,7 @@ rules, limits, and trailing-data rejection, and changes only these rows:
   ordinal), is v1-only. Version 2 adds tag 4 (ordered item continuing its list,
   `u8` indent), tag 5 (ordered item with an explicit start, `u8` indent + `u32`
   start), and tag 6 (block quote, no payload).
-- Style bits 0–5 (bold, italic, underline, strikethrough, code, foreground
+- Style bits 0 to 5 (bold, italic, underline, strikethrough, code, foreground
   present + 4 RGBA bytes) are shared. Version 2 adds bit 6 (fill present + 4 RGBA
   bytes after the foreground bytes) and bit 7 (link present + `u64` byte length
   and UTF-8 target after the fill bytes). Adjacent spans must differ in style or
@@ -1336,8 +1336,8 @@ rules, limits, and trailing-data rejection, and changes only these rows:
   rejects U+2029 PARAGRAPH SEPARATOR. U+2028 LINE SEPARATOR is a soft line break
   and was already valid v1 text, so soft breaks need no format change.
 
-A v1 payload is decoded with v1 rules only: tags 4–6 and style bits 6–7 are
-rejected inside it. Tag 3 is read into the computed-numbering model: an item
+A v1 payload is decoded with v1 rules only, so tags 4 to 6 and style bits 6 and 7 are
+rejected inside it. Tag 3 is read into the computed-numbering model. An item
 becomes `start: None` when its stored ordinal equals the number it would show by
 continuation (`Document::list_number`) and `start: Some(ordinal)` otherwise, so
 every decoded item shows its stored ordinal. U+2029 in v1 text is read as a
