@@ -1003,6 +1003,7 @@ fn persistent_foreground_mismatch_stops_at_the_deadline_without_editing() {
 fn uncertain_action_errors_and_wrong_document_are_never_replayed() {
     for message in [
         "execution error: Can't get window (-1728)",
+        "execution error: Can't get window 1. Invalid index. (-1719)",
         "execution error: Wrong foreground document",
         "execution error: Wrong foreground window",
         "execution error: Target PID lost foreground",
@@ -1029,7 +1030,7 @@ fn pre_action_retry_markers_cannot_wrap_native_input() {
         .split_once("-- No input or close action")
         .unwrap();
     assert!(pre_action.contains("perform action \"AXRaise\" of targetWindow"));
-    assert!(pre_action.contains("if errorNumber is -1728 then"));
+    assert!(pre_action.contains("if errorNumber is -1728 or errorNumber is -1719 then"));
     assert!(pre_action.contains("Pre-action target unavailable:"));
     assert!(pre_action.contains("Pre-action foreground pending:"));
     assert!(!action.contains("Pre-action target unavailable:"));
