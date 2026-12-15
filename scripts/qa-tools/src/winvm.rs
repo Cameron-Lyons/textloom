@@ -417,8 +417,6 @@ fn terminate(pid: i32) {
     }
 }
 
-// ---------------------------------------------------------------------------- job server
-
 #[derive(Default)]
 struct Jobs {
     state: Mutex<JobState>,
@@ -788,8 +786,6 @@ pub fn http(
     })
 }
 
-// ---------------------------------------------------------------------------- QEMU
-
 /// A connection to QEMU's monitor, which serves one client at a time.
 #[derive(Debug)]
 pub struct Qmp {
@@ -1126,8 +1122,6 @@ fn require_tools() -> Result<()> {
     }
     Ok(())
 }
-
-// ---------------------------------------------------------------------------- commands
 
 fn here() -> PathBuf {
     crate::repo_root().join("scripts/windows-vm")

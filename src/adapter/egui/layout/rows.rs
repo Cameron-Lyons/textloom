@@ -8,7 +8,7 @@ use std::sync::Arc;
 #[derive(Clone, Debug, Default)]
 pub(crate) struct RowIndex {
     // Single-row paragraphs need no allocation. Longer paragraphs include a
-    // final offset after the last row, like the index painting previously kept.
+    // final offset after the last row.
     starts: Option<Arc<[usize]>>,
     ordered_y: bool,
 }

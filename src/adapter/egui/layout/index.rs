@@ -515,7 +515,6 @@ impl ParagraphLayouts {
         self.partition_y(y, Edge::Bottom, Boundary::Exclusive, PARAGRAPH_GAP / 2.0)
     }
 
-    // Sums `total` over the first `count` paragraphs.
     fn prefix(&self, mut count: usize, total: Total) -> usize {
         let lists = matches!(total, Total::ListItems);
         let Some(mut node) = self.root().map(Arc::as_ref) else {
@@ -709,7 +708,6 @@ impl ParagraphLayouts {
     }
 }
 
-// Which edge of each paragraph `ParagraphLayouts::partition_y` compares.
 #[derive(Clone, Copy)]
 enum Edge {
     Top,
@@ -723,7 +721,6 @@ enum Boundary {
     Inclusive,
 }
 
-// What `ParagraphLayouts::prefix` adds up per paragraph.
 #[derive(Clone, Copy)]
 enum Total {
     // Scalar values, counting one for each paragraph's separator.

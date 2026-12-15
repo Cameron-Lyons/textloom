@@ -122,7 +122,6 @@ fn runs_key(source: &Paragraph, galley: &Arc<Galley>, line_break: bool) -> RunsK
     }
 }
 
-// Where a published text run lives in a `Snapshot`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct RunLocation {
     paragraph: usize,
@@ -1709,12 +1708,9 @@ mod tests {
         assert_eq!(moved.y1 - first.y1, 200.0);
     }
 
-    // How `registration_frame` registers the snapshot's nodes.
     #[derive(Clone, Copy)]
     enum Registration {
-        // Builds each node by hand, as a reference.
-        Legacy,
-        // Calls `Snapshot::publish`.
+        ByHand,
         Published,
     }
 
@@ -1743,7 +1739,7 @@ mod tests {
                 widget_id,
                 egui::Sense::click_and_drag(),
             );
-            if let Registration::Legacy = registration {
+            if let Registration::ByHand = registration {
                 for (paragraph, layout) in snapshot.paragraphs.iter().zip(layouts.iter()) {
                     let paragraph_rect = layout.rect.translate(origin.to_vec2());
                     let _paragraph_ui = Ui::new(
@@ -1918,7 +1914,7 @@ mod tests {
                 (origin, transform),
                 enabled,
                 read_only,
-                Registration::Legacy,
+                Registration::ByHand,
             );
             let (published, responses) = registration_frame(
                 &editor,
