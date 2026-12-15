@@ -397,7 +397,6 @@ impl App {
         buffer.fill(0xffffff);
         let scale = window.scale_factor();
         let (buffer_width, buffer_height) = (i64::from(size.width), i64::from(size.height));
-        // Fills `[x, y, width, height]`, given in logical px.
         let mut fill = |[x, y, width, height]: [f64; 4], color: u32| {
             let (left, top) = ((x * scale).round() as i64, (y * scale).round() as i64);
             let (right, bottom) = (

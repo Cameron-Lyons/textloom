@@ -1642,7 +1642,6 @@ fn handle_accessibility_action(
             } else {
                 AccessibleAction::ReplaceSelectedText(value)
             };
-            // The core module shares this module's name, so name it in full.
             record(
                 crate::accessibility::apply_action(editor, action).map(drop),
                 errors,

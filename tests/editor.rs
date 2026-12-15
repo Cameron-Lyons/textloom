@@ -2179,9 +2179,8 @@ fn transactions_record_several_commands_as_one_undo_step() {
     assert_eq!(editor.undo_len(), 5);
 }
 
-// Deliberately uses `panic::catch_unwind` to test unwind safety, the one place
-// this repository departs from the style guide's rule against it: only catching
-// the unwind can show that a transaction whose closure panics rolls back.
+// Deliberately uses `panic::catch_unwind`: only catching the unwind can show
+// that a transaction whose closure panics rolls back.
 #[expect(clippy::disallowed_methods)]
 #[cfg(panic = "unwind")]
 #[test]
@@ -2299,10 +2298,8 @@ fn transactions_respect_history_limits_and_roll_back_without_history() {
     assert_eq!(editor.document().plain_text(), "a\nb\nc\n");
 }
 
-// Deliberately uses `panic::catch_unwind` to test unwind safety, the one place
-// this repository departs from the style guide's rule against it: only catching
-// the unwind can show that a panicking transaction keeps an editor its closure
-// assigned.
+// Deliberately uses `panic::catch_unwind`: only catching the unwind can show
+// that a panicking transaction keeps an editor its closure assigned.
 #[expect(clippy::disallowed_methods)]
 #[cfg(panic = "unwind")]
 #[test]
@@ -2351,9 +2348,8 @@ fn transactions_keep_an_editor_that_replaced_the_original() {
     assert_eq!(editor.document().plain_text(), "a");
 }
 
-// Deliberately uses `panic::catch_unwind` to test unwind safety, the one place
-// this repository departs from the style guide's rule against it: only catching
-// the unwind can show what a moved editor keeps when its transaction panics.
+// Deliberately uses `panic::catch_unwind`: only catching the unwind can show
+// what a moved editor keeps when its transaction panics.
 #[expect(clippy::disallowed_methods)]
 #[cfg(panic = "unwind")]
 #[test]
@@ -2705,9 +2701,8 @@ fn swapped_transaction_editors_keep_their_own_guard_identity() {
     }
 }
 
-// Deliberately uses `panic::catch_unwind` to test unwind safety, the one place
-// this repository departs from the style guide's rule against it: only catching
-// the unwind can show how a transaction that panics on another thread finishes.
+// Deliberately uses `panic::catch_unwind`: only catching the unwind can show
+// how a transaction that panics on another thread finishes.
 #[expect(clippy::disallowed_methods)]
 #[cfg(panic = "unwind")]
 #[test]
@@ -3003,9 +2998,8 @@ fn repeated_saved_state_reads_follow_all_edit_commands_and_disabled_history() {
     }
 }
 
-// Deliberately uses `panic::catch_unwind` to test unwind safety, the one place
-// this repository departs from the style guide's rule against it: only catching
-// the unwind can show that a panicking transaction restores the saved state.
+// Deliberately uses `panic::catch_unwind`: only catching the unwind can show
+// that a panicking transaction restores the saved state.
 #[expect(clippy::disallowed_methods)]
 #[cfg(panic = "unwind")]
 #[test]

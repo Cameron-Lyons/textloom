@@ -150,7 +150,6 @@ pub(crate) fn apply_text_style(node: &mut Node, style: InlineStyle) {
     }
 }
 
-// `crate::Color` stays qualified because AccessKit's `Color` is imported.
 fn to_accesskit_color(crate::Color([red, green, blue, alpha]): crate::Color) -> Color {
     Color {
         red,
