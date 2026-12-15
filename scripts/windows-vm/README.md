@@ -4,7 +4,7 @@ Runs the native host's Windows checks in a local Windows 11 VM under QEMU/KVM,
 for maintainers without a Windows machine. QEMU's virtual PS/2 keyboard and
 USB tablet send hardware input, so keyboard layouts, dead keys, AltGr, and the
 Microsoft IMEs see the scancodes a physical keyboard would produce. Editor
-state is read through UI Automation. This is VM evidence: it does not replace
+state is read through UI Automation. This is VM evidence. It does not replace
 signoff on physical hardware, touch screens, or touchpads.
 
 ## Requirements
@@ -77,7 +77,7 @@ all three executables. A dirty build embeds a revision such as
 to record provenance if source files change while compilation runs; rerun it
 after those edits settle. `deploy` verifies the executable hashes and adds
 the deployed guest helper's hash. Checks verify these hashes inside the VM
-and validate reports against the **deployed build's** revision. Results also
+and validate reports against the deployed build's revision. Results also
 record the test runner's current source inventory separately. A later checkout
 or helper edit therefore cannot relabel an older executable as the current
 clean commit. Rebuild and redeploy for final clean-commit evidence.
@@ -129,7 +129,7 @@ The independent clipboard consumer uses the installed Windows
 [MSHTML-backed Windows Forms WebBrowser control](https://learn.microsoft.com/en-us/dotnet/desktop/winforms/controls/webbrowser-control-overview)
 in a separate STA PowerShell process. It displays an offline editable document,
 blocks navigation, and requires no Office license or downloaded application.
-The harness only initializes its own external fixture and observes its DOM;
+The check only initializes its own external fixture and observes its DOM;
 clipboard paste/copy use native keyboard input. This establishes interoperability
 with that recorded engine version, not with Word, Outlook, or every Windows
 application. Screenshots are retained as rendering evidence, not human visual

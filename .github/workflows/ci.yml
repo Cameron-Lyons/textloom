@@ -63,14 +63,11 @@ jobs:
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Install the wasm-bindgen CLI matching the native example lockfile
-        working-directory: ${{ runner.temp }}
         run: |
-          release=wasm-bindgen-0.2.129-x86_64-unknown-linux-musl
-          curl --fail --location --retry 3 -o bindgen.tar.gz \
-            "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.129/$release.tar.gz"
-          echo '82d12bb940e2d4e72e0d5605387fc1b8ca179044e012b620f0ce4e7440e8320e  bindgen.tar.gz' | sha256sum --check
-          tar -xzf bindgen.tar.gz "$release/wasm-bindgen"
-          echo "$RUNNER_TEMP/$release" >> "$GITHUB_PATH"
+          cli=$(python3 scripts/native-qa/web-touch/wasm_bindgen_cli.py install \
+            --lockfile examples/native-editor/Cargo.lock \
+            --destination "$RUNNER_TEMP")
+          echo "$cli" >> "$GITHUB_PATH"
       - name: Verify touch and mouse input in the packaged editor
         env:
           CARGO_TARGET_DIR: ${{ github.workspace }}/target

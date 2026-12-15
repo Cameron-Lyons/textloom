@@ -340,7 +340,7 @@ impl Document {
     }
 
     /// Returns the plain text in `range`, written as by
-    /// [`plain_text`](Document::plain_text): paragraph breaks and soft line
+    /// [`plain_text`](Document::plain_text). Paragraph breaks and soft line
     /// breaks become LF.
     ///
     /// # Errors
@@ -408,8 +408,9 @@ impl Document {
         }
     }
 
-    /// Returns the style that typing at `position` continues: that of the
-    /// grapheme before it, or at a paragraph start, of the grapheme after it.
+    /// Returns the style that typing at `position` continues, which is the
+    /// style of the grapheme before it or, at a paragraph start, of the
+    /// grapheme after it.
     ///
     /// Returns the default style for an empty paragraph or an invalid
     /// position.
@@ -445,8 +446,8 @@ impl Document {
     }
 
     /// Returns the range of the whole link that [`link_at`](Document::link_at)
-    /// finds at `position`: the consecutive runs of its paragraph that carry
-    /// an equal link.
+    /// finds at `position`. The range covers the consecutive runs of its
+    /// paragraph that carry an equal link.
     ///
     /// Returns `None` whenever `link_at` does.
     #[must_use]
