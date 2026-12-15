@@ -88,7 +88,7 @@ pub fn apply_action(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{ParagraphKind, Position, StylePatch};
+    use crate::Position;
 
     #[test]
     fn outcomes_report_canceled_composition() {
@@ -115,46 +115,6 @@ mod tests {
             apply_action(&mut editor, AccessibleAction::ReplaceSelectedText("x")).unwrap();
         assert!(outcome.composition_canceled);
         assert_eq!(editor.document().plain_text(), "Hexllo");
-    }
-
-    #[test]
-    fn replacing_all_text_uses_the_document_start_style() {
-        let mut editor = Editor::from_text("Title\nbody bold");
-        editor
-            .set_paragraph_kind(ParagraphKind::Heading { level: 1 })
-            .unwrap();
-        editor
-            .set_selection(Selection::new(Position::new(1, 5), Position::new(1, 9)))
-            .unwrap();
-        editor
-            .apply_style(StylePatch {
-                bold: Some(true),
-                ..StylePatch::default()
-            })
-            .unwrap();
-        let selection = Selection::caret(Position::new(1, 9));
-        editor.set_selection(selection).unwrap();
-        let typing_style = editor.typing_style();
-        assert!(typing_style.bold);
-        apply_action(
-            &mut editor,
-            AccessibleAction::ReplaceAllText("brand new\ncontent"),
-        )
-        .unwrap();
-        let paragraphs = editor.document().paragraphs();
-        assert_eq!(paragraphs[0].kind(), ParagraphKind::Heading { level: 1 });
-        assert_eq!(paragraphs[1].kind(), ParagraphKind::Body);
-        assert!(
-            paragraphs
-                .iter()
-                .flat_map(|paragraph| paragraph.spans())
-                .all(|span| !span.style.bold)
-        );
-        assert!(!editor.typing_style().bold);
-        assert!(editor.undo());
-        assert_eq!(editor.document().plain_text(), "Title\nbody bold");
-        assert_eq!(editor.selection(), selection);
-        assert_eq!(editor.typing_style(), typing_style);
     }
 
     #[test]

@@ -528,7 +528,7 @@ pub(super) fn handle_key(
     };
     let target = match key_command {
         KeyCommand::ParagraphBoundary { end } => {
-            let position = navigation::paragraph_boundary_position(editor, end);
+            let position = adapter::paragraph_boundary_position(editor, end);
             let anchor = if modifiers.shift {
                 editor.selection().anchor
             } else {

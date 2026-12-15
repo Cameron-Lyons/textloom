@@ -32,3 +32,35 @@ mod shortcut;
 use control_characters::{ControlCharacters, clean_text};
 #[cfg(any(feature = "egui", feature = "winit"))]
 use shortcut::{Shortcut, shortcut_key_name};
+
+/// The start of the focus's paragraph, or its end with `end`, or the previous
+/// or next paragraph's when the focus is already there.
+#[cfg(any(feature = "egui", feature = "winit"))]
+fn paragraph_boundary_position(editor: &crate::Editor, end: bool) -> crate::Position {
+    let focus = editor.selection().focus;
+    let document = editor.document();
+    let length = document
+        .paragraph(focus.paragraph)
+        .expect("the editor keeps its selection inside the document")
+        .text()
+        .len();
+    let paragraph = if end && focus.byte == length {
+        (focus.paragraph + 1).min(document.paragraphs().len() - 1)
+    } else if !end && focus.byte == 0 {
+        focus.paragraph.saturating_sub(1)
+    } else {
+        focus.paragraph
+    };
+    crate::Position::new(
+        paragraph,
+        if end {
+            document
+                .paragraph(paragraph)
+                .expect("the target paragraph is clamped to the document")
+                .text()
+                .len()
+        } else {
+            0
+        },
+    )
+}

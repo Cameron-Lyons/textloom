@@ -1,10 +1,9 @@
-use super::layout::{self, LayoutIdentity, ParagraphLayouts};
+use super::layout::{self, LayoutIdentity, ParagraphLayoutView, ParagraphLayouts, RowIndex};
 use super::navigation::CaretPlacement;
 use crate::accessibility::node_semantics;
 use crate::model::{self, LINE_SEPARATOR, SpanCursor};
 use crate::{Color, Editor, InlineStyle, Link, Paragraph, ParagraphKind, Position, Span};
-use egui::epaint::text::PlacedRow;
-use egui::text::CharIndex;
+use egui::text::{CCursor, CharIndex};
 use egui::{Galley, Id, Pos2, Rect, Ui, accesskit};
 use std::collections::HashMap;
 use std::error;
@@ -214,7 +213,7 @@ fn changes_since(
         let edited = index..index + 1;
         return rebuild_window(
             sources,
-            &[layout.galley],
+            &[layout],
             widget_id,
             old,
             edited.clone(),
@@ -222,14 +221,11 @@ fn changes_since(
             next_serial,
         );
     }
-    let galleys: Vec<&Arc<Galley>> = layouts
-        .views_range(0..layouts.len())
-        .map(|layout| layout.galley)
-        .collect();
+    let views: Vec<ParagraphLayoutView<'_>> = layouts.views_range(0..layouts.len()).collect();
     let unchanged = |old_index: usize, index: usize| {
         let paragraph = &old[old_index];
         Arc::ptr_eq(&paragraph.source, &sources[index])
-            && Arc::ptr_eq(&paragraph.galley, galleys[index])
+            && Arc::ptr_eq(&paragraph.galley, views[index].galley)
             && paragraph.line_break == (index + 1 < sources.len())
     };
     let shared = old.len().min(sources.len());
@@ -242,7 +238,7 @@ fn changes_since(
     let window = prefix..sources.len() - suffix;
     rebuild_window(
         sources,
-        &galleys[window.clone()],
+        &views[window.clone()],
         widget_id,
         old,
         prefix..old.len() - suffix,
@@ -253,7 +249,7 @@ fn changes_since(
 
 fn rebuild_window(
     sources: &[Arc<Paragraph>],
-    galleys: &[&Arc<Galley>],
+    views: &[ParagraphLayoutView<'_>],
     widget_id: Id,
     old: &[Arc<ParagraphSnapshot>],
     replaced: Range<usize>,
@@ -273,7 +269,7 @@ fn rebuild_window(
     for index in window.clone() {
         let key = runs_key(
             &sources[index],
-            galleys[index - prefix],
+            views[index - prefix].galley,
             index + 1 < sources.len(),
         );
         let old_index = cached.get_mut(&key).and_then(Vec::pop);
@@ -307,9 +303,11 @@ fn rebuild_window(
             next_serial += 1;
             next_serial - 1
         };
+        let view = &views[index - prefix];
         paragraphs.push(build_paragraph_snapshot(
             &sources[index],
-            galleys[index - prefix],
+            view.galley,
+            view.row_index,
             serial,
             widget_id,
             index + 1 < sources.len(),
@@ -325,6 +323,7 @@ fn rebuild_window(
 fn build_paragraph_snapshot(
     source: &Arc<Paragraph>,
     galley: &Arc<Galley>,
+    rows: &RowIndex,
     serial: u64,
     widget_id: Id,
     line_break: bool,
@@ -336,7 +335,6 @@ fn build_paragraph_snapshot(
     if !layout::is_layout_text(&galley.job.text, text) || galley.rows.is_empty() {
         return Err(AccessibilityError::InvalidLayout);
     }
-    let rows = Rows::new(galley);
     let limit = MAX_RUN_CHARACTERS - usize::from(line_break);
     let mut words = source.word_starts().peekable();
     let mut runs: Vec<RunBuilder> = Vec::new();
@@ -357,7 +355,7 @@ fn build_paragraph_snapshot(
                 piece_start + text[piece_start..end].floor_char_boundary(MAX_CHARACTER_BYTES);
             let piece = &text[piece_start..piece_end];
             let scalar_end = scalar_start + piece.chars().count();
-            let row = rows.containing(scalar_start);
+            let row = rows.row_at_scalar(scalar_start);
             let new_run = runs.last().is_none_or(|run| {
                 run.row != row
                     || run.style != style
@@ -421,7 +419,7 @@ fn build_paragraph_snapshot(
                 .last()
                 .map_or(InlineStyle::default(), |span| span.style),
             link: None,
-            row: rows.containing(scalar_start),
+            row: rows.row_at_scalar(scalar_start),
             line_break: false,
             soft_break: false,
         });
@@ -464,7 +462,7 @@ fn build_paragraph_snapshot(
         runs.push(freeze_run(
             builder,
             galley,
-            &rows,
+            rows,
             previous_on_line,
             next_on_line,
         ));
@@ -874,71 +872,14 @@ struct Geometry {
     widths: Option<Vec<f32>>,
 }
 
-struct Rows<'galley> {
-    galley: &'galley Galley,
-    ends: Vec<usize>,
-    text_ends: Vec<usize>,
-}
-
-impl<'galley> Rows<'galley> {
-    fn new(galley: &'galley Galley) -> Self {
-        let mut ends = Vec::with_capacity(galley.rows.len());
-        let mut text_ends = Vec::with_capacity(galley.rows.len());
-        let mut start = 0;
-        for row in &galley.rows {
-            text_ends.push(start + row.char_count_excluding_newline().0);
-            start += row.char_count_including_newline().0;
-            ends.push(start);
-        }
-        Self {
-            galley,
-            ends,
-            text_ends,
-        }
-    }
-
-    fn containing(&self, scalar: usize) -> usize {
-        self.ends
-            .partition_point(|end| *end <= scalar)
-            .min(self.ends.len() - 1)
-    }
-
-    fn caret(&self, index: usize, prefer_next_row: bool) -> (usize, Rect) {
-        let rows = &self.galley.rows;
-        let mut row = self.text_ends.partition_point(|end| *end < index);
-        while let Some(placed) = rows.get(row) {
-            let start = row.checked_sub(1).map_or(0, |previous| self.ends[previous]);
-            if start > index {
-                break;
-            }
-            let column = index - start;
-            let next_row_instead = prefer_next_row
-                && !placed.ends_with_newline
-                && column >= placed.char_count_excluding_newline().0;
-            if !next_row_instead {
-                return (row, caret_rect(placed, column));
-            }
-            row += 1;
-        }
-        let last = rows.len() - 1;
-        let column = rows[last].char_count_including_newline().0;
-        (last, caret_rect(&rows[last], column))
-    }
-}
-
-fn caret_rect(row: &PlacedRow, column: usize) -> Rect {
-    let x = row.pos.x + row.x_offset(CharIndex(column));
-    Rect::from_min_max(Pos2::new(x, row.min_y()), Pos2::new(x, row.max_y()))
-}
-
 fn freeze_run(
     run: RunBuilder,
     galley: &Galley,
-    rows: &Rows<'_>,
+    rows: &RowIndex,
     previous: Option<Id>,
     next: Option<Id>,
 ) -> Run {
-    let geometry = run_geometry(&run, rows);
+    let geometry = run_geometry(&run, galley, rows);
     let mut node = accesskit::Node::new(accesskit::Role::TextRun);
     node.set_value(run.value);
     node.set_character_lengths(run.lengths);
@@ -976,7 +917,17 @@ fn freeze_run(
     }
 }
 
-fn run_geometry(run: &RunBuilder, rows: &Rows<'_>) -> Geometry {
+fn run_geometry(run: &RunBuilder, galley: &Galley, rows: &RowIndex) -> Geometry {
+    let caret = |index, prefer_next_row| {
+        let cursor = rows.layout_from_cursor(
+            galley,
+            CCursor {
+                index: CharIndex(index),
+                prefer_next_row,
+            },
+        );
+        (cursor.row, galley.pos_from_layout_cursor(&cursor))
+    };
     let mut bounds = Rect::NOTHING;
     let mut positions = Vec::with_capacity(run.lengths.len());
     let mut widths = Vec::with_capacity(run.lengths.len());
@@ -984,21 +935,21 @@ fn run_geometry(run: &RunBuilder, rows: &Rows<'_>) -> Geometry {
     let soft_break = run.soft_break.then(|| run.scalar_offsets.len() - 2);
     for (index, pair) in run.scalar_offsets.windows(2).enumerate() {
         if soft_break == Some(index) {
-            let (_, caret) = rows.caret(pair[0], false);
+            let (_, caret) = caret(pair[0], false);
             bounds = bounds.union(caret);
             positions.push(caret.min.x);
             widths.push(0.0);
             continue;
         }
-        let (start_row, start) = rows.caret(pair[0], true);
-        let (end_row, end) = rows.caret(pair[1], false);
+        let (start_row, start) = caret(pair[0], true);
+        let (end_row, end) = caret(pair[1], false);
         single_row &= start_row == end_row;
         bounds = bounds.union(start).union(end);
         positions.push(start.min.x);
         widths.push((end.min.x - start.min.x).max(0.0));
     }
     if run.line_break || run.lengths.is_empty() {
-        let (_, caret) = rows.caret(*run.scalar_offsets.last().unwrap_or(&0), false);
+        let (_, caret) = caret(*run.scalar_offsets.last().unwrap_or(&0), false);
         bounds = bounds.union(caret);
         if run.line_break {
             positions.push(caret.min.x);
@@ -1006,7 +957,7 @@ fn run_geometry(run: &RunBuilder, rows: &Rows<'_>) -> Geometry {
         }
     }
     if !bounds.is_finite() {
-        bounds = rows.galley.rect;
+        bounds = galley.rect;
     }
     for position in &mut positions {
         *position -= bounds.min.x;
@@ -2599,52 +2550,6 @@ mod tests {
             }
             assert_matches_fresh(after, &editor, &layouts, widget_id);
         }
-    }
-
-    #[test]
-    fn row_index_carets_match_galley_cursor_queries() {
-        let texts = [
-            String::new(),
-            "first second third fourth fifth".to_owned(),
-            "e\u{301}".repeat(40),
-            "a 👨\u{200d}👩\u{200d}👧\u{200d}👦 b 🇺🇸🇺🇸 c 👩🏽\u{200d}💻".to_owned(),
-            "line\nbreaks\n\nend\n".to_owned(),
-            "w".repeat(30),
-        ];
-        let context = egui::Context::default();
-        context
-            .run_ui(egui::RawInput::default(), |ui| {
-                for text in &texts {
-                    for width in [5.0, 65.0, 500.0] {
-                        let galley = ui.fonts_mut(|fonts| {
-                            fonts.layout_job(egui::text::LayoutJob::simple(
-                                text.clone(),
-                                egui::FontId::proportional(16.0),
-                                egui::Color32::WHITE,
-                                width,
-                            ))
-                        });
-                        let rows = Rows::new(&galley);
-                        for index in 0..=galley.end().index.0 {
-                            for prefer_next_row in [false, true] {
-                                let cursor = egui::text::CCursor {
-                                    index: CharIndex(index),
-                                    prefer_next_row,
-                                };
-                                assert_eq!(
-                                    rows.caret(index, prefer_next_row),
-                                    (
-                                        galley.layout_from_cursor(cursor).row,
-                                        galley.pos_from_cursor(cursor)
-                                    ),
-                                    "text={text:?}, width={width}, cursor={cursor:?}"
-                                );
-                            }
-                        }
-                    }
-                }
-            })
-            .drop_without_applying_deltas();
     }
 
     #[test]
